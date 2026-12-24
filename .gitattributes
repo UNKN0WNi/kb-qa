@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.mbt text eol=lf
+*.pkg text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf

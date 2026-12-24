@@ -1,0 +1,21 @@
+_target/
+_build/
+.mooncakes/
+.moon-lock
+*.tmp
+.DS_Store
+__pycache__/
+*.pyc
+
+# Runtime secrets and live endpoint configuration must never be committed.
+.env
+.env.*
+!.env.example
+
+# Eval reports are reproducible build artifacts; curated baseline reports may be un-ignored explicitly.
+reports/*.json
+reports/*.md
+!reports/README.md
+
+# Downloaded or large third-party corpora are not part of the repository.
+fixtures/local-corpus/

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/UNKN0WNi/kb-qa/fixtures/schema/manifest.schema.json",
+  "title": "kb-qa corpus manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chunking_version",
+    "source",
+    "files",
+    "chunk_manifest_sha256"
+  ],
+  "properties": {
+    "chunking_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "description": "Corpus origin and license note (self-authored fixtures or explicit path)."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relpath", "sha256", "chunks"],
+        "properties": {
+          "relpath": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "content_sha8", "start_line", "end_line"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^.+#[0-9]+$" },
+                "content_sha8": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
+                "start_line": { "type": "integer", "minimum": 1 },
+                "end_line": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chunk_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

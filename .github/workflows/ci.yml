@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TOOLCHAIN_ENV_QUIET: "1"
+
+jobs:
+  fixtures-and-scripts:
+    name: fixture contracts / shell syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate fixture contracts
+        run: python tools/validate_fixtures.py
+
+      - name: Validate shell scripts
+        run: bash -n scripts/demo.sh scripts/ci.sh
+
+      - name: Verify Apache-2.0 license header body
+        run: |
+          grep -q "Apache License" LICENSE
+          grep -q "Version 2.0" LICENSE
+
+  moonbit:
+    name: moon check (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, js, wasm-gc]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install C toolchain (native)
+        if: matrix.target == 'native'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: Install MoonBit
+        shell: bash
+        run: |
+          MOONBIT_INSTALL_VERSION="0.1.20261117" \
+            bash -c 'curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash'
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Record toolchain and update registry
+        shell: bash
+        run: |
+          moon --version
+          moon update
+
+      - name: Moon check
+        run: moon check --target ${{ matrix.target }} --deny-warn
+
+      - name: Unit tests (native)
+        if: matrix.target == 'native'
+        run: moon test --target native
+
+      - name: Unit tests (js)
+        if: matrix.target == 'js'
+        run: moon test --target js
+
+      - name: CLI smoke run (js)
+        if: matrix.target == 'js'
+        run: moon run --target js cmd/kb

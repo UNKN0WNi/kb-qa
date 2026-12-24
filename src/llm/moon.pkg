@@ -1,0 +1,1 @@
+// Provider abstraction: live, record, replay-strict, replay-record. Never silently fall back to live.

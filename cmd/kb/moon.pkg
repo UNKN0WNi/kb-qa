@@ -1,0 +1,6 @@
+pkgtype(kind: "executable")
+
+import {
+  "unkn0wni/kb-qa/src/cli",
+  "moonbitlang/core/env",
+}

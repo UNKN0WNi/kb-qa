@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/UNKN0WNi/kb-qa/fixtures/schema/qa.schema.json",
+  "title": "kb-qa evaluation question",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "question",
+    "expect_answerable",
+    "expect_citations",
+    "keywords",
+    "category"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expect_answerable": {
+      "type": "boolean"
+    },
+    "expect_citations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^.+#[0-9]+$"
+      },
+      "uniqueItems": true
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "category": {
+      "enum": ["A", "B", "C", "D"]
+    }
+  }
+}

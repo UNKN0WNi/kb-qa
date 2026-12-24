@@ -1,0 +1,21 @@
+kb-qa
+Copyright 2026 UNKN0WNi and contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Third-party notices
+-------------------
+This repository's core application code is original MoonBit code and does not
+reuse the kernels of moonread, content-kit, or veil.
+
+Planned retrieval adapter dependency (pending W0 verification and version pin):
+- MoonRetrieve (https://github.com/niuniu513-ask/MoonRetrieve)
+  License: Apache-2.0
+
+Planned native/JS HTTP adapter dependency (license check required in W0):
+- reqbest (https://github.com/oboard/reqbest)
+  License: to be verified during W0 before integration and version pinning.
