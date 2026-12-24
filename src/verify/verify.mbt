@@ -65,4 +65,18 @@ test "eval policy never hides out-of-scope citations" {
   assert_true(runtime_ask_policy().degrade_out_of_scope)
   assert_eq(passes_support_gate(0), false)
   assert_true(passes_support_gate(1))
+  assert_eq(strict_eval_policy().format_failure_is_refusal, true)
+  assert_eq(strict_eval_policy().minimum_valid_citations, 1)
+  let gates = [FormatGate, ExistenceGate, EvidenceGate, SupportGate]
+  assert_eq(gates.length(), 4)
+  let output = ModelOutput::{
+    refuse: false,
+    answer: "周二或周四发布",
+    citations: [Citation::{ id: "docs/deploy.md#0", quote: "周二、周四" }],
+  }
+  assert_eq(output.citations.length(), 1)
+  assert_eq(output.citations[0].id, "docs/deploy.md#0")
+  assert_true(output.citations[0].quote.length() > 0)
+  assert_true(output.answer.length() > 0)
+  assert_eq(output.refuse, false)
 }

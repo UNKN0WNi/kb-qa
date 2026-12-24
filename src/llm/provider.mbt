@@ -41,4 +41,16 @@ test "replay modes never allow live network calls" {
   assert_true(allows_network(Record))
   assert_eq(allows_network(ReplayStrict), false)
   assert_eq(allows_network(ReplayRecord), false)
+  let key = CassetteKeyInput::{
+    model: "demo-model",
+    temperature: TEMPERATURE,
+    system_prompt_version: "cite-json-v1",
+    question_normalized: "发布窗口",
+    retrieval_fingerprint: "docs/deploy.md#0:0123abcd",
+  }
+  assert_eq(key.temperature, 0.0)
+  assert_eq(key.model, "demo-model")
+  assert_eq(key.system_prompt_version, "cite-json-v1")
+  assert_eq(key.question_normalized, "发布窗口")
+  assert_true(key.retrieval_fingerprint.length() > 0)
 }
