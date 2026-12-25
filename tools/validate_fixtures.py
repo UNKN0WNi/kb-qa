@@ -82,11 +82,11 @@ def validate_qa_row(row: object, line_no: int, path: Path) -> None:
             f"{where}: {field} must be an array of non-empty strings",
         )
     require(
-        all(len(x) > 0 for x in row["keywords"]),
-        f"{where}: keywords must be non-empty strings",
+        all(len(x) > 0 and x == x.strip() for x in row["keywords"]),
+        f"{where}: keywords must be non-empty trimmed strings",
     )
     require(
-        len(set(row["keywords"])) == len(row["keywords"]),
+        len(set(x.strip() for x in row["keywords"])) == len(row["keywords"]),
         f"{where}: duplicate keywords",
     )
     require(

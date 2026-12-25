@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "告警静默申请的最长持续时间是多少小时？",
+    "retrieval_fingerprint": "corpus/ops-handbook/monitoring.md#6:4d0b8727\ncorpus/ops-handbook/oncall.md#1:da3ee069\ncorpus/ops-handbook/network.md#1:cfa153e3\ncorpus/ops-handbook/network.md#2:ebdde6ec"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":470,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

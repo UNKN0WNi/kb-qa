@@ -319,7 +319,24 @@ async fn cmd_ask(args : Array[String]) -> Int {
   let prefix = opt_or(p, "--prefix", DEF_PREFIX)
   let manifest_path = opt_or(p, "--manifest", DEF_MANIFEST)
   let cassettes_dir = opt_or(p, "--cassettes", DEF_CASSETTES)
-  let model = opt_or(p, "--model", @llm.DEFAULT_MODEL)
+  let live_cfg = make_live_config()
+  let model = match p.options.get("--model") {
+    Some(m) => m
+    None => {
+      let env_model = match mode {
+        @llm.Live | @llm.Record =>
+          match live_cfg {
+            Some(cfg) => Some(cfg.model)
+            None => None
+          }
+        _ => None
+      }
+      match env_model {
+        Some(m) => m
+        None => @llm.DEFAULT_MODEL
+      }
+    }
+  }
   let expected = try @eval.load_manifest(manifest_path) catch {
     e => {
       println("ask failed: " + @eval.EvalError::message(e))
@@ -375,7 +392,7 @@ async fn cmd_ask(args : Array[String]) -> Int {
   let key = @llm.cassette_key(key_input)
   let outcome = try @llm.complete(
     mode,
-    make_live_config(),
+    live_cfg,
     cassettes_dir,
     key_input,
     @prompt.SYSTEM_PROMPT,
@@ -462,7 +479,24 @@ fn eval_options_from_parsed(
       _ => ()
     }
   }
-  let model = opt_or(p, "--model", @llm.DEFAULT_MODEL)
+  let live = make_live_config()
+  let model = match p.options.get("--model") {
+    Some(m) => m
+    None => {
+      let env_model = match mode {
+        @llm.Live | @llm.Record =>
+          match live {
+            Some(cfg) => Some(cfg.model)
+            None => None
+          }
+        _ => None
+      }
+      match env_model {
+        Some(m) => m
+        None => @llm.DEFAULT_MODEL
+      }
+    }
+  }
   let default_b1 = if model == @llm.DEFAULT_MODEL {
     @llm.DEFAULT_B1_MODEL
   } else {
@@ -480,7 +514,7 @@ fn eval_options_from_parsed(
     model,
     b1_model,
     replay_mode: mode,
-    live: make_live_config(),
+    live,
   }
   (Some(options), None)
 }
@@ -627,6 +661,24 @@ async fn cmd_replay(args : Array[String]) -> Int {
 }
 
 ///|
+fn cassette_key_for(
+  model : String,
+  question_normalized : String,
+  fingerprint : String,
+  top_k : Int,
+) -> String {
+  @llm.cassette_key(@llm.CassetteKeyInput::{
+    model,
+    temperature: @llm.TEMPERATURE,
+    system_prompt_version: @prompt.SYSTEM_PROMPT_VERSION,
+    template_version: @prompt.PROMPT_TEMPLATE_VERSION,
+    top_k,
+    question_normalized,
+    retrieval_fingerprint: fingerprint,
+  })
+}
+
+///|
 async fn list_json_files(dir : String, out : Array[String]) -> Unit raise @eval.EvalError {
   let names = try @platform.list_dir(dir) catch {
     _ => raise @eval.eval_io_error("cannot list directory " + dir)
@@ -652,7 +704,8 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
   let p = parse_cli_args(
     args,
     [
-      "--cassettes", "--qa", "--manifest", "--corpus", "--prefix", "--top-k",
+      "--cassettes", "--b1-cassettes", "--qa", "--manifest", "--corpus", "--prefix",
+      "--top-k", "--model", "--b1-model",
     ],
     ["--help", "--check-retrieval"],
   )
@@ -668,7 +721,8 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
     return 0
   }
   let files : Array[String] = []
-  if p.positionals.length() > 0 {
+  let default_scan = p.positionals.length() == 0
+  if !default_scan {
     for path in p.positionals {
       files.push(path)
     }
@@ -678,6 +732,15 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
       e => {
         println("verify-cassette failed: " + @eval.EvalError::message(e))
         return 2
+      }
+    }
+    let b1_dir = opt_or(p, "--b1-cassettes", "")
+    if !b1_dir.is_empty() && b1_dir != dir {
+      try list_json_files(b1_dir, files) catch {
+        e => {
+          println("verify-cassette failed: " + @eval.EvalError::message(e))
+          return 2
+        }
       }
     }
   }
@@ -695,65 +758,86 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
     None => ()
   }
   let check_retrieval = has_flag(p, "--check-retrieval")
+  let model = opt_or(p, "--model", @llm.DEFAULT_MODEL)
+  let default_b1 = if model == @llm.DEFAULT_MODEL {
+    @llm.DEFAULT_B1_MODEL
+  } else {
+    model
+  }
+  let b1_model = opt_or(p, "--b1-model", default_b1)
   let allowed : Map[String, Array[String]] = Map([])
-  if check_retrieval {
-    let manifest_path = opt_or(p, "--manifest", DEF_MANIFEST)
-    let qa_path = opt_or(p, "--qa", DEF_QA)
-    let corpus_root = opt_or(p, "--corpus", DEF_CORPUS)
-    let prefix = opt_or(p, "--prefix", DEF_PREFIX)
-    let expected = try @eval.load_manifest(manifest_path) catch {
-      e => {
-        println("verify-cassette failed: " + @eval.EvalError::message(e))
-        return 2
-      }
-    }
-    let corpus = try @eval.load_corpus(corpus_root, prefix, expected.source) catch {
-      e => {
-        println("verify-cassette failed: " + @eval.EvalError::message(e))
-        return 2
-      }
-    }
-    let drift = @eval.check_manifest_drift(expected, corpus.manifest)
-    if !drift.ok {
-      print_drift_diffs(drift.differences)
+  let expected_keys : Map[String, String] = Map([])
+  let manifest_path = opt_or(p, "--manifest", DEF_MANIFEST)
+  let qa_path = opt_or(p, "--qa", DEF_QA)
+  let corpus_root = opt_or(p, "--corpus", DEF_CORPUS)
+  let prefix = opt_or(p, "--prefix", DEF_PREFIX)
+  let expected = try @eval.load_manifest(manifest_path) catch {
+    e => {
+      println("verify-cassette failed: " + @eval.EvalError::message(e))
       return 2
     }
-    let qa_text = try @eval.read_text(qa_path) catch {
-      e => {
-        println("verify-cassette failed: " + @eval.EvalError::message(e))
-        return 2
-      }
-    }
-    let qa = try @eval.parse_qa_jsonl(qa_text) catch {
-      e => {
-        println("verify-cassette failed: " + @eval.EvalError::message(e))
-        return 2
-      }
-    }
-    let index = @index.build_index_from_chunks(corpus.chunks)
-    let chunk_sha : Map[String, String] = Map([])
-    for c in corpus.chunks {
-      chunk_sha[@chunk.logical_id(c.meta)] = c.meta.content_sha8
-    }
-    let docs : Array[@index.IndexDocument] = []
-    let doc_sha : Map[String, String] = Map([])
-    for d in corpus.documents {
-      let sha8 = @sha256.sha8_string(d.text)
-      docs.push(@index.IndexDocument::{ id: d.relpath, content_sha8: sha8, text: d.text })
-      doc_sha[d.relpath] = sha8
-    }
-    let doc_index = @index.build_index(docs)
-    for item in qa {
-      let full_hits = @index.search(index, item.question, top_k)
-      let fp_full = @index.retrieval_fingerprint(full_hits, chunk_sha)
-      let doc_hits = @index.search(doc_index, item.question, top_k)
-      let fp_b2 = @index.retrieval_fingerprint(doc_hits, doc_sha)
-      let qn = @llm.normalize_question(item.question)
-      let fps : Array[String] = [fp_full, fp_b2, "", fp_full]
-      allowed[qn] = fps
+  }
+  let corpus = try @eval.load_corpus(corpus_root, prefix, expected.source) catch {
+    e => {
+      println("verify-cassette failed: " + @eval.EvalError::message(e))
+      return 2
     }
   }
+  let drift = @eval.check_manifest_drift(expected, corpus.manifest)
+  if !drift.ok {
+    print_drift_diffs(drift.differences)
+    return 2
+  }
+  let qa_text = try @eval.read_text(qa_path) catch {
+    e => {
+      println("verify-cassette failed: " + @eval.EvalError::message(e))
+      return 2
+    }
+  }
+  let qa = try @eval.parse_qa_jsonl(qa_text) catch {
+    e => {
+      println("verify-cassette failed: " + @eval.EvalError::message(e))
+      return 2
+    }
+  }
+  let known_ids : Map[String, Bool] = Map([])
+  for cid in @eval.manifest_all_chunk_ids(expected) {
+    known_ids[cid] = true
+  }
+  try @eval.validate_qa_dataset(qa, known_ids) catch {
+    e => {
+      println("verify-cassette failed: " + @eval.EvalError::message(e))
+      return 2
+    }
+  }
+  let index = @index.build_index_from_chunks(corpus.chunks)
+  let chunk_sha : Map[String, String] = Map([])
+  for c in corpus.chunks {
+    chunk_sha[@chunk.logical_id(c.meta)] = c.meta.content_sha8
+  }
+  let docs : Array[@index.IndexDocument] = []
+  let doc_sha : Map[String, String] = Map([])
+  for d in corpus.documents {
+    let sha8 = @sha256.sha8_string(d.text)
+    docs.push(@index.IndexDocument::{ id: d.relpath, content_sha8: sha8, text: d.text })
+    doc_sha[d.relpath] = sha8
+  }
+  let doc_index = @index.build_index(docs)
+  for item in qa {
+    let full_hits = @index.search(index, item.question, top_k)
+    let fp_full = @index.retrieval_fingerprint(full_hits, chunk_sha)
+    let doc_hits = @index.search(doc_index, item.question, top_k)
+    let fp_b2 = @index.retrieval_fingerprint(doc_hits, doc_sha)
+    let qn = @llm.normalize_question(item.question)
+    let fps : Array[String] = [fp_full, fp_b2, "", fp_full]
+    allowed[qn] = fps
+    expected_keys[cassette_key_for(model, qn, fp_full, top_k)] = item.id + ":full"
+    expected_keys[cassette_key_for(model, qn, fp_b2, top_k)] = item.id + ":b2"
+    expected_keys[cassette_key_for(model, qn, "", top_k)] = item.id + ":b0"
+    expected_keys[cassette_key_for(b1_model, qn, fp_full, top_k)] = item.id + ":b1"
+  }
   let mut failures = 0
+  let seen_stems : Map[String, Bool] = Map([])
   for path in files {
     let stem = strip_json_ext(basename(path))
     let text = try @eval.read_text(path) catch {
@@ -770,10 +854,22 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
         continue
       }
     }
+    seen_stems[stem] = true
     let mut reason : String? = None
     match @llm.verify_cassette_key(stem, rec) {
       Some(m) => reason = Some(m)
       None => ()
+    }
+    if rec.key_input.model != model && rec.key_input.model != b1_model {
+      reason = Some(
+        "model " +
+        rec.key_input.model +
+        " is not in allowed [" +
+        model +
+        ", " +
+        b1_model +
+        "]",
+      )
     }
     if rec.key_input.temperature != 0.0 {
       reason = Some("temperature must be 0")
@@ -817,12 +913,46 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
       None => ()
     }
   }
+  let mut coverage_failures = 0
+  if default_scan {
+    let exp_keys : Array[String] = []
+    for k, _ in expected_keys {
+      exp_keys.push(k)
+    }
+    exp_keys.sort_by(fn(a, b) { @textcmp.compare_codepoints(a, b) })
+    for k in exp_keys {
+      if seen_stems.get(k) is None {
+        let desc = expected_keys.get(k).unwrap_or("")
+        println("MISSING cassette key " + k + " (" + desc + ")")
+        coverage_failures += 1
+      }
+    }
+    let seen_keys : Array[String] = []
+    for k, _ in seen_stems {
+      seen_keys.push(k)
+    }
+    seen_keys.sort_by(fn(a, b) { @textcmp.compare_codepoints(a, b) })
+    for k in seen_keys {
+      if expected_keys.get(k) is None {
+        println("FAIL unexpected cassette key " + k)
+        coverage_failures += 1
+      }
+    }
+  }
   let ok = files.length() - failures
-  if failures == 0 {
-    println("OK: " + ok.to_string() + " cassettes verified")
+  let total_problems = failures + coverage_failures
+  if total_problems == 0 {
+    println("OK: " + ok.to_string() + " cassettes verified (all expected keys present)")
     0
   } else {
-    println("cassette verification failed: " + failures.to_string() + " of " + files.length().to_string() + " failed")
+    println(
+      "cassette verification failed: " +
+      total_problems.to_string() +
+      " problem(s); file failures=" +
+      failures.to_string() +
+      " coverage failures=" +
+      coverage_failures.to_string(),
+    )
     1
   }
 }

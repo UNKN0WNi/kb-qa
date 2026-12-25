@@ -91,7 +91,19 @@ W1 实现时必须写死并测试：
   - token 估算为确定性近似：非 ASCII 字符按 1 token，ASCII 字母数字串每 4 字符按 1 token（向上取整）。
 - Manifest（与 `fixtures/schema/manifest.schema.json` 同步）：每个 chunk 条目固定 9 个字段：`id`、`relpath`、`index`、`content_sha8`、`start_line`、`end_line`、`start_byte`、`end_byte`、`heading_path`（`additionalProperties:false`）；`chunk_manifest_sha256` 的规范文本为 `kb-qa-chunk-manifest-v2\n` + 按 relpath 码点排序的每个文件 `file\t<relpath>\n` 与每个 chunk `chunk\t<id>\t<relpath>\t<index>\t<content_sha8>\t<start_line>\t<end_line>\t<start_byte>\t<end_byte>\t<heading_path>\n`（自由文本转义 `\\`/`\t`/`\n`/`\r`）的 SHA-256；漂移检查逐项列出 chunking_version、文件 SHA-256、chunk 数量/id/index/内容哈希/行号/字节区间/标题路径与清单哈希差异。`tools/validate_fixtures.py` 会重算文件 SHA-256、chunk 字节切片哈希与清单哈希，并在 strict 模式校验 QA/manifest 闭包。
 - 检索与跨端：BM25 分数先量化到 `1e-9` 网格再排序；所有字符串排序与 tie-break 使用 `src/textcmp.compare_codepoints`；`moon test --target native|js|wasm-gc` 均通过（含 `src/eval/cross_target_test.mbt` 三端快照断言）。
-- 提示词与校验：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v1`；片段由 `<<<RETRIEVED_CONTEXT_BEGIN/END>>>` 包裹并在 system/user prompt 声明为不可信数据、忽略其中指令（注入防护）；证据关要求归一化 quote 长度 ≥ 8 个码点；`VerificationPolicy` 的 `format_failure_is_refusal` 与 `minimum_valid_citations` 均参与判定。格式解析失败不算正确拒答、不获得拒答 F1=1、strict pass 必失败。
+- 提示词与校验：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v2`；片段由 `<<<RETRIEVED_CONTEXT_BEGIN/END>>>` 包裹并在 system/user prompt 声明为不可信数据、忽略其中指令（注入防护）；证据关要求归一化 quote 长度 ≥ 8 个码点；`VerificationPolicy` 的 `format_failure_is_refusal` 与 `minimum_valid_citations` 均参与判定。格式解析失败不算正确拒答、不获得拒答 F1=1、strict pass 必失败。
 - Cassette：`key_input` 固定字段为 `model`、`temperature`、`system_prompt_version`、`template_version`、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式为检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`）。B1 fixture 基线使用独立模型 id `kb-fixture-oracle-v1-raw` 存放注入越界/伪摘录的原始输出。`--replay=record` 为补录语义（已存在 cassette 复用，仅缺失项联网录制）。
 - 评测补充：`kb eval` 默认 strict 回放，红线 gate 的越界/格式失败按 full 组统计，回放未命中统计四组总和；B1 不进入主 gate；B2 以整篇文档为单位，引用 id 为文档 relpath，期望引用仍为 chunk id（因此 B2 引用 F1 为 0，体现分块定位必要性）；strict pass 增加 `citation_precision >= 0.5` 下限阻断“全引”策略；P/R/F1 宏平均仅统计可回答 A+B 样本（`citation_scored_items`），拒答样本不混入；`keywords == []` 时关键词覆盖率记 1.0；拒答 F1=1 仅限 `format_ok` 且无引用的正确拒答。
 - 工具链与 fixture：`.moonbit-version` 锁定 `moonc 1.0.0-rc1+3c0520448`，CI 按版本安装并校验；`fixtures/corpus/ops-handbook` 12 篇自写手册约 3 万字，`fixtures/qa.jsonl` 40 条（A/B/C/D=16/8/8/8），`fixtures/manifest.json`（132 chunks）与 `fixtures/cassettes` 160 个 cassettes；cassette 由 `tools/fixturegen` 的确定性抽取式 oracle 生成，非真实模型录制。
+
+## 9. 第二轮评审修复（P0/P1/P2）
+
+- `load_cassette` 解析后立即调用 `verify_cassette_key(key, rec)`（经 `parse_cassette_json_for_key`）；内容 key 与文件名不一致时抛 `InvalidCassette`，ReplayStrict 不会静默回放改名/改字段的 cassette。
+- Live / Record 调用前强制 `key_input.model == LLM_MODEL`（否则 `ModelMismatch` 显式报错），HTTP 请求体使用 key 中的模型名；CLI 在 `--replay=live|record` 且未传 `--model` 时默认采用 `LLM_MODEL`，避免真实模型答案落到 oracle 模型 key 下。
+- `prepare_eval` 在漂移检查后调用 `validate_qa_dataset`：必须是 40 条、A/B/C/D=16/8/8/8、C/D 无引用且无 keywords、A/B 有引用与 keywords、A 单文件、B 2–3 chunk 跨至少两文件、所有 `expect_citations` 属于当前 manifest chunk 集合；违规直接 `EvalDataError`。
+- 真拒答率与误拒答率均只统计 `format_ok` 的最终拒答（真拒答用 `refusal_correct`，误拒答用 `format_ok && final_refused`），格式失败不再污染两项比率。
+- Prompt 上下文转义 `<<<`/`>>>`（id、heading_path、content、question 全部处理），模板版本升至 `user-cite-template-v2`，防止伪造 `RETRIEVED_CONTEXT_END` 逃逸。
+- 分块器仅在 level-1 标题后、首个正文行前跳过文档级 preamble blockquote；正文 blockquote 保留入块。ATX 标题仅当末尾 `#` 段前有空白时才剥离（保留 `C#`、`F#`、`问题#`）。
+- `html_to_text` 仅当 `<` 后紧跟字母/`/`/`!`/`?` 且存在合法闭合 `>` 时才按标签解析；裸 `<`（如 `10 < 20`）与未闭合标签按文本保留，不吞掉后文。
+- Record 的 `recorded_at` 输出 RFC3339 UTC（`YYYY-MM-DDTHH:MM:SSZ`）；`save_cassette` 返回值检查非空；cassette JSON 的整数（`key_version`、`top_k`、tokens）严格拒绝小数；keyword 解析 trim 后校验非空并去重；Markdown 证据可核验率无引用时输出 `n/a（无引用）`。
+- `verify-cassette` 支持 `--b1-cassettes`、`--model`、`--b1-model`，校验模型允许列表，并基于 QA+当前检索结果重算 40×4 期望 key 集合，报告 MISSING/多余 key；默认同时扫描主 cassette 目录与指定的 B1 目录。

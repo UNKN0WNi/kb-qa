@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "办公楼地下停车位如何申请？",
+    "retrieval_fingerprint": ""
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":184,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

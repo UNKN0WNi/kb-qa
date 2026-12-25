@@ -263,12 +263,12 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
     raw_citations_total += it.raw_citation_count
     if it.category == "C" || it.category == "D" {
       true_refusal_total += 1
-      if it.final_refused {
+      if it.refusal_correct {
         true_refusal_count += 1
       }
     } else {
       false_refusal_total += 1
-      if it.final_refused {
+      if it.final_refused && it.format_ok {
         false_refusal_count += 1
       }
     }
@@ -455,4 +455,30 @@ test "macro P/R/F1 excludes refusal items" {
   assert_eq(m.citation_scored_items, 2)
   assert_true(m.f1_mean > 0.49 && m.f1_mean < 0.51)
   assert_true(m.precision_mean > 0.49 && m.precision_mean < 0.51)
+}
+
+///|
+test "refusal rate aggregates exclude format failures" {
+  let item_c = QAItem::{
+    id: "C-1", question: "q", expect_answerable: false,
+    expect_citations: [], keywords: [], category: "C",
+  }
+  let item_a = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["k"], category: "A",
+  }
+  let bad_c = score_item("full", item_c, false, "k", false, false, true, "format_gate: bad", 0, 0, 0, [], "", None, None, true, 1)
+  let mc = aggregate_items([bad_c])
+  assert_eq(mc.true_refusal_total, 1)
+  assert_eq(mc.true_refusal_count, 0)
+  assert_eq(mc.true_refusal_rate, 0.0)
+  let bad_a = score_item("full", item_a, false, "k", false, false, true, "format_gate: bad", 0, 0, 0, [], "", None, None, true, 1)
+  let ma = aggregate_items([bad_a])
+  assert_eq(ma.false_refusal_total, 1)
+  assert_eq(ma.false_refusal_count, 0)
+  assert_eq(ma.false_refusal_rate, 0.0)
+  let refused_a = score_item("full", item_a, false, "k", true, true, true, "model_refused", 0, 0, 0, [], "", None, None, true, 1)
+  let mr = aggregate_items([refused_a])
+  assert_eq(mr.false_refusal_count, 1)
+  assert_eq(mr.false_refusal_rate, 1.0)
 }

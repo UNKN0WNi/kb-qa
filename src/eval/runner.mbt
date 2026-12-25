@@ -62,6 +62,11 @@ pub async fn prepare_eval(options : EvalOptions) -> PreparedEval raise EvalError
   }
   let qa_text = read_text(options.qa_path)
   let qa = parse_qa_jsonl(qa_text)
+  let known_ids : Map[String, Bool] = Map([])
+  for cid in manifest_all_chunk_ids(expected) {
+    known_ids[cid] = true
+  }
+  validate_qa_dataset(qa, known_ids)
   PreparedEval::{ corpus, expected_manifest: expected, drift, qa }
 }
 

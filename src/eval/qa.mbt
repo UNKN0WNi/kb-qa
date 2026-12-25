@@ -117,16 +117,19 @@ fn parse_qa_row(line : String, line_no : Int) -> QAItem raise EvalError {
       raise EvalDataError(at + ": invalid logical chunk id " + cid)
     }
   }
+  let clean_keywords : Array[String] = []
   let seen_kw : Map[String, Bool] = Map([])
   for kw in keywords {
-    match seen_kw.get(kw) {
+    let trimmed = kw.trim().to_owned()
+    if trimmed.is_empty() {
+      raise EvalDataError(at + ": keyword must be non-empty after trim")
+    }
+    match seen_kw.get(trimmed) {
       Some(_) => raise EvalDataError(at + ": duplicate keyword")
       None => ()
     }
-    seen_kw[kw] = true
-    if kw.is_empty() {
-      raise EvalDataError(at + ": keyword must be non-empty")
-    }
+    seen_kw[trimmed] = true
+    clean_keywords.push(trimmed)
   }
   if category == "C" || category == "D" {
     if expect_answerable {
@@ -140,7 +143,7 @@ fn parse_qa_row(line : String, line_no : Int) -> QAItem raise EvalError {
       raise EvalDataError(at + ": answerable category requires true and citations")
     }
   }
-  QAItem::{ id, question, expect_answerable, expect_citations, keywords, category }
+  QAItem::{ id, question, expect_answerable, expect_citations, keywords: clean_keywords, category }
 }
 
 ///|
@@ -187,6 +190,18 @@ test "qa parser validates rows and quotas fields" {
     _ => ()
   }
   assert_true(bad)
+  // Whitespace-only or whitespace-padded keyword is normalized/rejected cleanly.
+  let mut ws_bad = false
+  try {
+    let _ = parse_qa_jsonl("{\"id\":\"A-002\",\"question\":\"q\",\"expect_answerable\":true,\"expect_citations\":[\"corpus/a.md#0\"],\"keywords\":[\"   \"],\"category\":\"A\"}")
+  } catch {
+    EvalDataError(_) => ws_bad = true
+    _ => ()
+  }
+  assert_true(ws_bad)
+  let trimmed = parse_qa_jsonl("{\"id\":\"A-003\",\"question\":\"q\",\"expect_answerable\":true,\"expect_citations\":[\"corpus/a.md#0\"],\"keywords\":[\" 周二 \"],\"category\":\"A\"}") catch { _ => [] }
+  assert_eq(trimmed.length(), 1)
+  assert_eq(trimmed[0].keywords, ["周二"])
 }
 
 ///|
@@ -196,4 +211,153 @@ test "logical citation ids require hash digits" {
   assert_eq(is_logical_citation_id("#1"), false)
   assert_eq(is_logical_citation_id("a#"), false)
   assert_eq(is_logical_citation_id("a#x"), false)
+}
+
+///|
+fn qa_chunk_file(cid : String) -> String {
+  match cid.find("#") {
+    Some(idx) => cid[:idx].to_owned()
+    None => cid
+  }
+}
+
+///|
+/// Full dataset contract check before scoring (evaluation-spec §1):
+/// 40 rows, A/B/C/D = 16/8/8/8, refusal classes have no citations/keywords,
+/// answerable classes have citations/keywords, A is single-file, B spans 2..3
+/// chunks across at least 2 files, and every expected citation exists in the
+/// manifest chunk list.
+pub fn validate_qa_dataset(
+  qa : Array[QAItem],
+  known_ids : Map[String, Bool],
+) -> Unit raise EvalError {
+  if qa.length() != 40 {
+    raise EvalDataError("qa dataset must contain 40 items, got " + qa.length().to_string())
+  }
+  let counts : Map[String, Int] = Map([])
+  for cat in ["A", "B", "C", "D"] {
+    counts[cat] = 0
+  }
+  for item in qa {
+    let prev = counts.get(item.category).unwrap_or(0)
+    counts[item.category] = prev + 1
+    if item.category == "C" || item.category == "D" {
+      if item.expect_answerable || item.expect_citations.length() > 0 || item.keywords.length() > 0 {
+        raise EvalDataError(
+          "question " +
+          item.id +
+          ": refusal categories require expect_answerable=false, empty expect_citations and empty keywords",
+        )
+      }
+    } else {
+      if !item.expect_answerable || item.expect_citations.length() == 0 || item.keywords.length() == 0 {
+        raise EvalDataError(
+          "question " +
+          item.id +
+          ": answerable categories require expect_answerable=true, citations and keywords",
+        )
+      }
+      let files : Map[String, Bool] = Map([])
+      for cid in item.expect_citations {
+        files[qa_chunk_file(cid)] = true
+      }
+      if item.category == "A" && files.length() != 1 {
+        raise EvalDataError("question " + item.id + ": category A citations must come from one file")
+      }
+      if item.category == "B" {
+        let n = item.expect_citations.length()
+        if n < 2 || n > 3 || files.length() < 2 {
+          raise EvalDataError(
+            "question " + item.id + ": category B must cite 2..3 chunks across at least 2 files",
+          )
+        }
+      }
+    }
+    for cid in item.expect_citations {
+      match known_ids.get(cid) {
+        Some(_) => ()
+        None => raise EvalDataError("question " + item.id + " references unknown chunk " + cid)
+      }
+    }
+  }
+  let expect : Array[(String, Int)] = [("A", 16), ("B", 8), ("C", 8), ("D", 8)]
+  for pair in expect {
+    let got = counts.get(pair.0).unwrap_or(0)
+    if got != pair.1 {
+      raise EvalDataError(
+        "qa category quota mismatch: " +
+        pair.0 +
+        " expected " +
+        pair.1.to_string() +
+        " got " +
+        got.to_string(),
+      )
+    }
+  }
+}
+
+///|
+test "validate_qa_dataset enforces full contract" {
+  let known : Map[String, Bool] = Map([])
+  known["corpus/a.md#0"] = true
+  known["corpus/b.md#0"] = true
+  let items : Array[QAItem] = []
+  for i in 0..<16 {
+    items.push(QAItem::{
+      id: "A-" + i.to_string(), question: "q", expect_answerable: true,
+      expect_citations: ["corpus/a.md#0"], keywords: ["k"], category: "A",
+    })
+  }
+  for i in 0..<8 {
+    items.push(QAItem::{
+      id: "B-" + i.to_string(), question: "q", expect_answerable: true,
+      expect_citations: ["corpus/a.md#0", "corpus/b.md#0"], keywords: ["k"], category: "B",
+    })
+  }
+  for i in 0..<8 {
+    items.push(QAItem::{
+      id: "C-" + i.to_string(), question: "q", expect_answerable: false,
+      expect_citations: [], keywords: [], category: "C",
+    })
+  }
+  for i in 0..<8 {
+    items.push(QAItem::{
+      id: "D-" + i.to_string(), question: "q", expect_answerable: false,
+      expect_citations: [], keywords: [], category: "D",
+    })
+  }
+  let mut ok = true
+  try {
+    validate_qa_dataset(items, known)
+  } catch {
+    _ => ok = false
+  }
+  assert_true(ok)
+  // Unknown citation must fail before scoring.
+  let bad = items.copy()
+  bad[0] = QAItem::{
+    id: "A-0", question: "q", expect_answerable: true,
+    expect_citations: ["corpus/a.md#9"], keywords: ["k"], category: "A",
+  }
+  let mut rejected = false
+  try {
+    validate_qa_dataset(bad, known)
+  } catch {
+    EvalDataError(_) => rejected = true
+    _ => ()
+  }
+  assert_true(rejected)
+  // Quota / count mismatch must fail.
+  let short : Array[QAItem] = []
+  for i in 0..<39 {
+    short.push(items[i])
+  }
+  let mut short_rejected = false
+  try {
+    validate_qa_dataset(short, known)
+  } catch {
+    EvalDataError(_) => short_rejected = true
+    _ => ()
+  }
+  assert_true(short_rejected)
 }

@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "核心接口 P95 延迟超过多少会触发 P1 告警？",
+    "retrieval_fingerprint": "corpus/ops-handbook/monitoring.md:6e3414d0\ncorpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/backup.md:5a50d7c3\ncorpus/ops-handbook/change.md:66addc73"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：接口延迟统一按 P50、P95 与 P99 三个分位统计，数据来源是网关访问日志，统计窗口为滚动 5 分钟。核心接口的 P95 延迟超过 800 毫秒并持续 5 分钟时触发 P1 告警，同时通知发布负责人与值班人员。内部批处理任务的延迟单独统计，不纳入用户侧延迟告警。延迟看板保留最近 13 个月的聚合曲线，便于对比发布前后的变化。所有延迟统计必须基于真实完成时间，禁止把排队时间从指标中剔除，以免掩盖容量问题。（要点：800 毫秒、5 分钟）\",\"citations\":[{\"id\":\"corpus/ops-handbook/monitoring.md\",\"quote\":\"接口延迟统一按 P50、P95 与 P99 三个分位统计，数据来源是网关访问日志，统计窗口为滚动 5 分钟。核心接口的 P95 延迟超过 800 毫秒并持续 5 分钟时触发 P1 告警，同时通知发布负责人与值班人员。内部批处理任务的延迟单独统计，不纳入用户侧延迟告警。延迟看板保留最近 13 个月的聚合曲线，便于对比发布前后的变化。所有延迟统计必须基于真实完成时间，禁止把排队时间从指标中剔除，以免掩盖容量问题。\"}]}","input_tokens":3083,
+    "output_tokens": 142,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "常规变更需要提前几个工作日提交评审？",
+    "retrieval_fingerprint": "corpus/ops-handbook/change.md#2:a6ec6400\ncorpus/ops-handbook/change.md#10:d974c4f0\ncorpus/ops-handbook/oncall.md#7:b966aa80\ncorpus/ops-handbook/network.md#5:9245e9be"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：常规变更必须至少提前 2 个工作日提交评审，评审通过后才能进入发布窗口。涉及核心下单、支付、数据库主结构与网络入口的高风险变更需要提前 5 个工作日提交，并安排至少两名评审人。评审人由系统负责人、运维负责人与安全负责人按变更类型共同确定。评审重点包括风险识别、回滚可行性、验证方案与依赖系统的协调安排。紧急变更可以不经过提前评审，但必须由值班负责人和技术负责人口头批准，并在变更开始前记录在紧急变更登记表。任何评审人缺席时不得由提交人代签。（要点：2 个工作日、5 个工作日）\",\"citations\":[{\"id\":\"corpus/ops-handbook/change.md#2\",\"quote\":\"常规变更必须至少提前 2 个工作日提交评审，评审通过后才能进入发布窗口。涉及核心下单、支付、数据库主结构与网络入口的高风险变更需要提前 5 个工作日提交，并安排至少两名评审人。评审人由系统负责人、运维负责人与安全负责人按变更类型共同确定。评审重点包括风险识别、回滚可行性、验证方案与依赖系统的协调安排。紧急变更可以不经过提前评审，但必须由值班负责人和技术负责人口头批准，并在变更开始前记录在紧急变更登记表。任何评审人缺席时不得由提交人代签。\"}]}","input_tokens":470,
+    "output_tokens": 149,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

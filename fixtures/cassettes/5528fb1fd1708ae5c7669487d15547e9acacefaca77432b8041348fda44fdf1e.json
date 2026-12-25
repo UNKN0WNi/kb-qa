@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "生产临时权限有效期最长多久、由谁审批？",
+    "retrieval_fingerprint": "corpus/ops-handbook/access.md:2aa629d2\ncorpus/ops-handbook/security.md:d3696b4e\ncorpus/ops-handbook/monitoring.md:6e3414d0\ncorpus/ops-handbook/oncall.md:5a46b4d6"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：生产临时权限有效期最长 4 小时，必须由直属负责人和安全值班双人审批。到期后系统自动回收，不得人工延期绕过审计。（要点：4 小时、双人审批、自动回收）\",\"citations\":[{\"id\":\"corpus/ops-handbook/access.md\",\"quote\":\"生产临时权限有效期最长 4 小时，必须由直属负责人和安全值班双人审批。到期后系统自动回收，不得人工延期绕过审计。\"}]}","input_tokens":2626,
+    "output_tokens": 67,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

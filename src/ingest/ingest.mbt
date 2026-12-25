@@ -331,13 +331,36 @@ pub fn html_to_text(html : String) -> String {
       None => ()
     }
     if ch == '<' {
-      // Comment?
+      // Comment? Preserve the rest as text if an unterminated comment is found.
       if i + 3 < n && chars[i + 1] == '!' && chars[i + 2] == '-' && chars[i + 3] == '-' {
         let mut j = i + 4
-        while j + 2 < n && !(chars[j] == '-' && chars[j + 1] == '-' && chars[j + 2] == '>') {
+        let mut found = false
+        while j + 2 < n {
+          if chars[j] == '-' && chars[j + 1] == '-' && chars[j + 2] == '>' {
+            found = true
+            break
+          }
           j += 1
         }
-        i = if j + 2 < n { j + 3 } else { n }
+        if found {
+          i = j + 3
+          continue
+        }
+        sb.write_char('<')
+        i += 1
+        continue
+      }
+      // Only treat '<' as a tag opener when followed by a letter, '/', '!' or '?'.
+      let tag_like = if i + 1 < n {
+        let c = chars[i + 1]
+        let lc = ascii_lower(c)
+        (lc >= 'a' && lc <= 'z') || c == '/' || c == '!' || c == '?'
+      } else {
+        false
+      }
+      if !tag_like {
+        sb.write_char('<')
+        i += 1
         continue
       }
       let mut j = i + 1
@@ -354,11 +377,17 @@ pub fn html_to_text(html : String) -> String {
       }
       let name = ascii_lower_string(String::from_array(chars[start:j]))
       let mut k = j
-      while k < n && chars[k] != '>' {
+      while k < n && chars[k] != '>' && chars[k] != '<' {
         k += 1
       }
+      if k >= n || chars[k] != '>' {
+        // Unterminated tag: treat this '<' as literal text, never swallow the rest.
+        sb.write_char('<')
+        i += 1
+        continue
+      }
       let self_closing = k > 0 && chars[k - 1] == '/'
-      i = if k < n { k + 1 } else { n }
+      i = k + 1
       if (name == "script" || name == "style") && !closing && !self_closing {
         skip_tag = Some(name)
       } else if is_block_tag(name) || name == "br" {
@@ -568,4 +597,17 @@ test "prefix trimming normalizes separators" {
   assert_eq(trim_prefix("./corpus/"), "corpus")
   assert_eq(trim_prefix("a\\b\\"), "a/b")
   assert_eq(trim_prefix(""), "")
+}
+
+///|
+test "html keeps bare less-than and unterminated tags" {
+  let t1 = html_to_text("<p>阈值 10 < 20 正常</p><p>第二段</p>")
+  assert_true(t1.contains("10 < 20"))
+  assert_true(t1.contains("第二段"))
+  let t2 = html_to_text("<p>未闭合 <b 文本仍保留</p><p>下一段</p>")
+  assert_true(t2.contains("未闭合 <b 文本仍保留"))
+  assert_true(t2.contains("下一段"))
+  let t3 = html_to_text("<p>a < b 且 c <d 没有闭合")
+  assert_true(t3.contains("a < b"))
+  assert_true(t3.contains("c <d 没有闭合"))
 }

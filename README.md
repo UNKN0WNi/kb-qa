@@ -9,7 +9,7 @@
 
 本仓库已实现完整的离线问答与可回放评测闭环：
 
-- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（56 个测试）。
+- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（65 个测试）。
 - 已实现：目录扫描与 UTF-8/BOM/CRLF 归一、HTML 转纯文本、markdown 标题感知分块与 txt/html 滑窗分块、manifest 漂移检查、确定性最小 BM25、严格 JSON 解析与四道引用校验、cassette record / strict replay、40 条 QA 评测集、B0/B1/B2 消融与 `reports/eval.json` + `reports/eval.md` 报告。
 - 已补齐：12 篇自写虚构运维手册（约 3 万字）、`fixtures/qa.jsonl` 40 条（A/B/C/D = 16/8/8/8）、`fixtures/manifest.json`、160 个离线 cassette。cassette 由 `tools/fixturegen` 使用确定性抽取式 oracle 生成，**不是真实 LLM 录制**，仅用于零网络 CI 回归；真实 live / record 走环境变量配置的 OpenAI 兼容端点。
 - W0 结论：未引入 MoonRetrieve / reqbest（不以骨架或伪造证据宣称 W0 通过），按开发计划 §0 回退为自写最小 BM25，HTTP 使用 MoonBit core `async/http`。文件与实时 HTTP I/O 仅在 native 目标提供；js / wasm-gc 保留纯逻辑、编译与测试，I/O 调用会显式报错。
@@ -147,7 +147,7 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - `model`
 - `temperature`（固定 `0`）
 - `system_prompt_version`（当前 `cite-json-v2`，含提示词注入防护）
-- `template_version`（当前 `user-cite-template-v1`）
+- `template_version`（当前 `user-cite-template-v2`）
 - `top_k`
 - `question_normalized`
 - `retrieval_fingerprint`：按检索顺序的 `<chunk_id>:<content_sha8>` 以换行 `\n` 连接；B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`
@@ -160,7 +160,7 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - chunk 身份：`relpath#index`（index 从 0 开始）；`start_line`/`end_line` 为归一化文本上的 1-based 闭区间；`start_byte`/`end_byte` 为归一化 UTF-8 文本的半开区间；`content_sha8 = sha256(content UTF-8)[:8]`。
 - manifest：`files` 与文件内 chunk 按 `relpath`/列出顺序；规范文本头为 `kb-qa-chunk-manifest-v2\n`，每文件 `file\t<relpath>\n`，每 chunk `chunk\t<id>\t<relpath>\t<index>\t<content_sha8>\t<start_line>\t<end_line>\t<start_byte>\t<end_byte>\t<heading_path>\n`（自由文本转义 `\\`/`\t`/`\n`/`\r`），取 SHA-256；漂移检查对比 `chunking_version`、文件 SHA-256、chunk id/index/内容哈希/行号/字节区间/标题路径与清单哈希并列出全部差异。`tools/validate_fixtures.py` 也会重算文件 SHA-256、chunk 字节切片哈希与清单哈希。
 - 检索：纯 BM25，`k1 = 1.5`、`b = 0.75`；分词为 ASCII 小写词 + 连续非 ASCII 文本的单字与相邻二元组；IDF 使用自写确定性 `ln`；分数先量化到 `1e-9` 网格再排序，排序键 `(score desc, chunk_id asc)`，同分 tie-break 与所有字符串排序都用 `src/textcmp` 的显式 Unicode 码点比较，不依赖 UTF-16 长度、`String::compare` 或 Map 迭代顺序。
-- 提示词与解析：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v1`；片段用分隔标记包裹并声明为不可信数据，忽略片段中的指令（提示词注入防护）；模型输出必须是一个严格 JSON 对象，解析器拒绝代码围栏、额外字段、重复键、错误类型以及 `refuse: true` 带引用。
+- 提示词与解析：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v2`；片段用分隔标记包裹并声明为不可信数据，忽略片段中的指令（提示词注入防护）；模型输出必须是一个严格 JSON 对象，解析器拒绝代码围栏、额外字段、重复键、错误类型以及 `refuse: true` 带引用。
 - 引用归一化与证据：换行统一、引号类字符统一、连续空白折叠、首尾去空白、常见拉丁组合附加符号 NFC 规范合成（不依赖平台 locale API）；归一化后 quote 码点数必须 ≥ 8 才可能通过证据关。
 - cassette：`key_input` 固定字段顺序规范化 JSON（含 `template_version` 与 `top_k`），`key = sha256(canonical_json)`，文件名为 `<key>.json`；`retrieval_fingerprint` 格式已定义（见 §4）。`--replay=strict` 未命中返回失败并列出 key；`--replay=record` 仅对缺失项调用 live 后落盘，已有 cassette 直接复用；任何 replay 模式都不会联网回落。
 - 类型契约：`Chunk` 同时携带 `meta` 与正文 `content`；`VerificationResult` 暴露 format/refusal 状态、格式错误、原始/越界/证据通过计数、有效引用 id 与失败原因；`VerificationPolicy` 的 `degrade_out_of_scope`、`format_failure_is_refusal`、`minimum_valid_citations` 均在校验路径生效。
@@ -185,8 +185,8 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - **引用 F1** `F1 = 2PR / (P + R)`（`P + R = 0` 时记 0）
 - **宏平均口径**：P/R/F1 的宏平均仅统计可回答样本 A+B（`citation_scored_items`），不把 16 条拒答样本的 F1=1.0 混入
 - **证据可核验率** = 通过证据关的引用数 / 模型给出的引用总数（分母为 0 报 `null`）
-- **真拒答率** = 应拒答集上正确拒答的比例（格式失败不算正确拒答；拒答 F1=1 仅限 `format_ok` 且无引用）
-- **误拒答率** = 可回答集上错误拒答的比例（**与真拒答率分开报告**，绝不合并）
+- **真拒答率** = 应拒答集上正确拒答的比例（仅统计 `format_ok` 的最终拒答；格式失败不算正确拒答；拒答 F1=1 仅限 `format_ok` 且无引用）
+- **误拒答率** = 可回答集上错误拒答的比例（同样只统计 `format_ok` 的最终拒答，格式失败不虚增；**与真拒答率分开报告**，绝不合并）
 - **关键词覆盖率** = 答案包含期望关键词的比例（按条平均）；`keywords` 为空时记 1.0（空集真值），避免 0/0
 - **端到端通过率（strict pass，README 头条数字）**：一条通过 = 拒答判断正确 ∧ 格式有效 ∧ 无越界 ∧ 引用 F1 ≥ 0.5 ∧ **引用精确率 ≥ 0.5**（阻断 K=3 全引策略）∧ 关键词覆盖 ≥ 0.5
 - **仅记录**：延迟 p50 / p95、token 用量（回放模式报告的是录制时历史值，必须明确标注）

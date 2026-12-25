@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "员工食堂下周的菜单是什么？",
+    "retrieval_fingerprint": "corpus/ops-handbook/oncall.md#9:a39b49e4\ncorpus/ops-handbook/oncall.md#0:49ba6122\ncorpus/ops-handbook/monitoring.md#8:b8376537\ncorpus/ops-handbook/security.md#1:2308c098"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":458,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

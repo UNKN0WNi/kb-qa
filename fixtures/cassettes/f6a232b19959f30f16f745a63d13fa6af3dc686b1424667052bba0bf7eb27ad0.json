@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "生产变更审计日志保留多少天？",
+    "retrieval_fingerprint": "corpus/ops-handbook/access.md#1:5db294c8\ncorpus/ops-handbook/security.md#5:6e01606f\ncorpus/ops-handbook/monitoring.md#7:0c1a6a33\ncorpus/ops-handbook/data.md#4:b2834f41"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：所有生产变更审计日志保留 180 天，存放在只读归档桶中，任何个人账号均无删除权限。（要点：180 天、只读归档桶）\",\"citations\":[{\"id\":\"corpus/ops-handbook/access.md#1\",\"quote\":\"所有生产变更审计日志保留 180 天，存放在只读归档桶中，任何个人账号均无删除权限。\"}]}","input_tokens":425,
+    "output_tokens": 60,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

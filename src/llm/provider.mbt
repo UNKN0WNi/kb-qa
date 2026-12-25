@@ -74,6 +74,7 @@ pub suberror LlmError {
   MissingKey(String)
   InvalidCassette(String)
   LiveNotConfigured(String)
+  ModelMismatch(String, String)
   HttpFailure(String)
   ApiError(String)
 }
@@ -84,6 +85,12 @@ pub fn LlmError::message(self : LlmError) -> String {
     MissingKey(k) => "cassette miss for key " + k + " (strict replay never falls back to live)"
     InvalidCassette(m) => "invalid cassette: " + m
     LiveNotConfigured(m) => "live/record mode is not configured: " + m
+    ModelMismatch(key_model, cfg_model) =>
+      "model mismatch: key_input.model=" +
+      key_model +
+      " but LLM_MODEL=" +
+      cfg_model +
+      " (pass a matching --model or set LLM_MODEL accordingly)"
     HttpFailure(m) => "HTTP failure: " + m
     ApiError(m) => "LLM API error: " + m
   }
@@ -312,11 +319,28 @@ fn get_string(map : Map[String, Json], key : String) -> String? {
 }
 
 ///|
+fn strict_nonneg_int_from_double(n : Double) -> Int? {
+  if n < 0.0 || n > 2147483647.0 {
+    return None
+  }
+  let i = n.to_int()
+  if i.to_double() == n {
+    Some(i)
+  } else {
+    None
+  }
+}
+
+///|
 fn get_int_opt(map : Map[String, Json], key : String) -> Int?? {
   match map.get(key) {
     None => Some(None)
     Some(Null) => Some(None)
-    Some(Number(n, ..)) => Some(Some(n.to_int()))
+    Some(Number(n, ..)) =>
+      match strict_nonneg_int_from_double(n) {
+        Some(i) => Some(Some(i))
+        None => None
+      }
     _ => None
   }
 }
@@ -331,7 +355,11 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     _ => raise InvalidCassette("top-level must be an object")
   }
   let key_version = match obj.get("key_version") {
-    Some(Number(n, ..)) => n.to_int()
+    Some(Number(n, ..)) =>
+      match strict_nonneg_int_from_double(n) {
+        Some(i) => i
+        None => raise InvalidCassette("key_version must be an integer")
+      }
     _ => raise InvalidCassette("missing or invalid key_version")
   }
   if key_version != CASSETTE_KEY_VERSION {
@@ -358,7 +386,11 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     None => raise InvalidCassette("key_input.template_version must be string")
   }
   let tk = match ki.get("top_k") {
-    Some(Number(n, ..)) => n.to_int()
+    Some(Number(n, ..)) =>
+      match strict_nonneg_int_from_double(n) {
+        Some(i) => i
+        None => raise InvalidCassette("key_input.top_k must be an integer")
+      }
     _ => raise InvalidCassette("key_input.top_k must be an integer")
   }
   if tk <= 0 {
@@ -423,6 +455,19 @@ pub fn verify_cassette_key(filename_stem : String, rec : CassetteRecord) -> Stri
 }
 
 ///|
+/// Parse a cassette and immediately verify its content key against the filename key.
+pub fn parse_cassette_json_for_key(
+  filename_stem : String,
+  text : String,
+) -> CassetteRecord raise LlmError {
+  let rec = parse_cassette_json(text)
+  match verify_cassette_key(filename_stem, rec) {
+    None => rec
+    Some(m) => raise InvalidCassette("cassette content key mismatch: " + m)
+  }
+}
+
+///|
 pub fn cassette_path(dir : String, key : String) -> String {
   let mut d = dir
   while d.has_suffix("/") || d.has_suffix("\\") {
@@ -458,8 +503,7 @@ pub async fn load_cassette(dir : String, key : String) -> CassetteRecord? raise 
   let text = try @platform.read_text_file(path) catch {
     _ => raise InvalidCassette("cannot read " + path)
   }
-  let rec = parse_cassette_json(text)
-  Some(rec)
+  Some(parse_cassette_json_for_key(key, text))
 }
 
 ///|
@@ -472,6 +516,67 @@ pub async fn save_cassette(dir : String, rec : CassetteRecord) -> String raise L
     _ => raise InvalidCassette("cannot write " + path)
   }
   path
+}
+
+///|
+fn pad_uint(value : Int64, width : Int) -> String {
+  let raw = value.to_string()
+  let sb = StringBuilder()
+  let zeros = width - raw.length()
+  let mut i = 0
+  while i < zeros {
+    sb.write_char('0')
+    i += 1
+  }
+  sb.write_string(raw)
+  sb.to_string()
+}
+
+///|
+/// Format epoch milliseconds as RFC3339/ISO-8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`).
+pub fn format_utc_iso8601_epoch_ms(epoch_ms : Int64) -> String {
+  let total_seconds = if epoch_ms >= 0L { epoch_ms / 1000L } else { 0L }
+  let days = total_seconds / 86400L
+  let sod = total_seconds % 86400L
+  let hour = sod / 3600L
+  let minute = (sod % 3600L) / 60L
+  let second = sod % 60L
+  // Howard Hinnant civil_from_days algorithm (days since 1970-01-01).
+  let z = days + 719468L
+  let era = (if z >= 0L { z } else { z - 146096L }) / 146097L
+  let doe = z - era * 146097L
+  let yoe = (doe - doe / 1460L + doe / 36524L - doe / 146096L) / 365L
+  let y = yoe + era * 400L
+  let doy = doe - (365L * yoe + yoe / 4L - yoe / 100L)
+  let mp = (5L * doy + 2L) / 153L
+  let d = doy - (153L * mp + 2L) / 5L + 1L
+  let m = if mp < 10L { mp + 3L } else { mp - 9L }
+  let year = if m <= 2L { y + 1L } else { y }
+  pad_uint(year, 4) +
+  "-" +
+  pad_uint(m, 2) +
+  "-" +
+  pad_uint(d, 2) +
+  "T" +
+  pad_uint(hour, 2) +
+  ":" +
+  pad_uint(minute, 2) +
+  ":" +
+  pad_uint(second, 2) +
+  "Z"
+}
+
+///|
+pub fn now_iso8601_utc() -> String {
+  format_utc_iso8601_epoch_ms(@env.now().reinterpret_as_int64())
+}
+
+///|
+/// Enforce that the live endpoint model matches the model embedded in key_input.
+pub fn check_live_model_match(key_model : String, cfg_model : String) -> Unit raise LlmError {
+  if key_model != cfg_model {
+    raise ModelMismatch(key_model, cfg_model)
+  }
 }
 
 ///|
@@ -586,11 +691,19 @@ async fn call_live(
   match obj.get("usage") {
     Some(Object(um)) => {
       match um.get("prompt_tokens") {
-        Some(Number(n, ..)) => input_tokens = Some(n.to_int())
+        Some(Number(n, ..)) =>
+          match strict_nonneg_int_from_double(n) {
+            Some(i) => input_tokens = Some(i)
+            None => ()
+          }
         _ => ()
       }
       match um.get("completion_tokens") {
-        Some(Number(n, ..)) => output_tokens = Some(n.to_int())
+        Some(Number(n, ..)) =>
+          match strict_nonneg_int_from_double(n) {
+            Some(i) => output_tokens = Some(i)
+            None => ()
+          }
         _ => ()
       }
     }
@@ -600,7 +713,7 @@ async fn call_live(
     text: content,
     input_tokens,
     output_tokens,
-    recorded_at: @env.now().to_string(),
+    recorded_at: now_iso8601_utc(),
     provider: "openai-compatible",
     model: config.model,
     historical: false,
@@ -629,7 +742,13 @@ pub async fn complete(
     Live => {
       match live {
         Some(cfg) => {
-          let res = call_live(cfg, system_prompt, user_prompt)
+          check_live_model_match(key_input.model, cfg.model)
+          let effective = LiveConfig::{
+            base_url: cfg.base_url,
+            api_key: cfg.api_key,
+            model: key_input.model,
+          }
+          let res = call_live(effective, system_prompt, user_prompt)
           Hit(res)
         }
         None => raise LiveNotConfigured("set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL")
@@ -653,7 +772,13 @@ pub async fn complete(
         None => {
           match live {
             Some(cfg) => {
-              let res = call_live(cfg, system_prompt, user_prompt)
+              check_live_model_match(key_input.model, cfg.model)
+              let effective = LiveConfig::{
+                base_url: cfg.base_url,
+                api_key: cfg.api_key,
+                model: key_input.model,
+              }
+              let res = call_live(effective, system_prompt, user_prompt)
               let rec = CassetteRecord::{
                 key_version: CASSETTE_KEY_VERSION,
                 key_input,
@@ -666,7 +791,10 @@ pub async fn complete(
                   model: res.model,
                 },
               }
-              let _ = save_cassette(cassette_dir, rec)
+              let saved_path = save_cassette(cassette_dir, rec)
+              if saved_path.is_empty() {
+                raise InvalidCassette("save_cassette returned an empty path")
+              }
               Hit(CompletionResult::{
                 text: res.text,
                 input_tokens: res.input_tokens,
@@ -799,4 +927,94 @@ test "mode flag parsing never maps strict to record" {
   assert_eq(mode_from_flag("record"), Some(Record))
   assert_eq(mode_from_flag("live"), Some(Live))
   assert_eq(mode_from_flag("nope"), None)
+}
+
+///|
+test "utc iso8601 formatting matches known epochs" {
+  assert_eq(format_utc_iso8601_epoch_ms(0L), "1970-01-01T00:00:00Z")
+  assert_eq(format_utc_iso8601_epoch_ms(1735689600000L), "2025-01-01T00:00:00Z")
+  assert_eq(format_utc_iso8601_epoch_ms(1767225600000L), "2026-01-01T00:00:00Z")
+}
+
+///|
+test "cassette content key is verified and non-integer numbers are rejected" {
+  let key = CassetteKeyInput::{
+    model: "m",
+    temperature: 0.0,
+    system_prompt_version: "v",
+    template_version: "t",
+    top_k: 4,
+    question_normalized: "q",
+    retrieval_fingerprint: "a#0:12345678",
+  }
+  let rec = CassetteRecord::{
+    key_version: 1,
+    key_input: key,
+    response: CassetteResponse::{
+      text: "{}",
+      input_tokens: Some(3),
+      output_tokens: None,
+      recorded_at: "2026-01-01T00:00:00Z",
+      provider: "test",
+      model: "m",
+    },
+  }
+  let text = cassette_to_json(rec)
+  let good_key = cassette_key(key)
+  let ok = parse_cassette_json_for_key(good_key, text) catch { _ => { assert_true(false); return } }
+  assert_eq(cassette_key(ok.key_input), good_key)
+  let mut mismatch = false
+  try {
+    let _ = parse_cassette_json_for_key("deadbeef", text)
+  } catch {
+    InvalidCassette(_) => mismatch = true
+    _ => ()
+  }
+  assert_true(mismatch)
+  let bad_top_k = text.replace_all(old="\"top_k\": 4", new="\"top_k\": 4.9")
+  let mut bad_tk = false
+  try {
+    let _ = parse_cassette_json(bad_top_k)
+  } catch {
+    InvalidCassette(_) => bad_tk = true
+    _ => ()
+  }
+  assert_true(bad_tk)
+  let bad_version = text.replace_all(old="\"key_version\": 1", new="\"key_version\": 1.9")
+  let mut bad_v = false
+  try {
+    let _ = parse_cassette_json(bad_version)
+  } catch {
+    InvalidCassette(_) => bad_v = true
+    _ => ()
+  }
+  assert_true(bad_v)
+  let bad_tokens = text.replace_all(old="\"input_tokens\":3", new="\"input_tokens\":3.5")
+  let mut bad_tok = false
+  try {
+    let _ = parse_cassette_json(bad_tokens)
+  } catch {
+    InvalidCassette(_) => bad_tok = true
+    _ => ()
+  }
+  assert_true(bad_tok)
+}
+
+///|
+test "live model mismatch is rejected before recording" {
+  let mut caught = false
+  try {
+    check_live_model_match("oracle-model", "deepseek-chat")
+  } catch {
+    ModelMismatch(_, _) => caught = true
+    _ => ()
+  }
+  assert_true(caught)
+  let mut caught2 = false
+  try {
+    check_live_model_match("same", "same")
+  } catch {
+    _ => caught2 = true
+  }
+  assert_eq(caught2, false)
 }

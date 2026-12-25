@@ -66,8 +66,8 @@ AND (keyword_coverage >= 0.5)
 - **引用召回率 R**：同上，仅统计 A + B。
 - **引用 F1**：对单条 F1 求平均（宏平均），仅统计 A + B，报告注明口径。
 - **证据可核验率**：全数据集中“通过证据关的引用条数 / 模型给出的引用总条数”；分母为 0 时报告为 `null` 并注明“无引用”，不伪造 1.0。
-- **真拒答率**：`C + D` 样本中最终拒答的比例（格式失败不算正确拒答）。
-- **误拒答率**：`A + B` 样本中最终拒答的比例。
+- **真拒答率**：`C + D` 样本中 `format_ok && final_refused`（`refusal_correct`）的比例；格式失败不计。
+- **误拒答率**：`A + B` 样本中 `format_ok && final_refused` 的比例；格式失败同样不计入误拒答率。
 - **关键词覆盖率**：每条 `|answer 中出现的期望关键词| / |expect_keywords|` 的均值；空 `keywords` 记为 `1.0`（见 §2）；关键词匹配的大小写 / 归一化规则固定为 locale-independent。
 - **端到端通过率 strict pass**：通过上述单条 strict pass 的样本比例；README 头条展示该数字与对应 commit hash / manifest hash。
 - **仅记录**：延迟 p50 / p95（回放模式含本地检索与校验开销，需注明测量口径）；token 用量（回放模式显示录制时保存的历史 token，并在表头写 `historical`）。
@@ -100,6 +100,14 @@ AND (keyword_coverage >= 0.5)
 - 引用越界与格式失败 redline 按 full 组统计；回放未命中按 full + B0 + B1 + B2 总和统计；B1 的宽口径原始引用统计单独报告，不进入主 gate。
 - B2 组的引用 id 为文档 relpath，`expect_citations` 仍使用 chunk 逻辑 id，因此 B2 在可回答样本上的引用 P/R/F1 为 0，strict pass 只可能通过拒答类样本；这体现文档级定位无法满足 chunk 级引用契约。
 - Fixture cassette 由确定性抽取式 oracle 生成（full/B0/B2 使用 `kb-fixture-oracle-v1`，B1 raw 使用 `kb-fixture-oracle-v1-raw`），属于合成回归 fixture，不代表真实模型质量。`--replay=record` 为补录语义：已有 cassette 复用，仅缺失项调用 live 并落盘。
-- Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v1`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
+- Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v2`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
 - 报告中 token 字段在回放模式下标注 historical；延迟 p50/p95 使用 nearest-rank，包含本地检索与校验开销，仅作记录不进入 gate。
 - 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言。
+
+## 8. 数据集前置校验与统计口径（第二轮评审）
+
+- `prepare_eval` 在任何评分前执行完整 QA 契约校验：40 行、A/B/C/D=16/8/8/8、C/D 类 `expect_answerable=false` 且 `expect_citations=[]`/`keywords=[]`、A/B 类非空、A 类引用来自单文件、B 类 2–3 个 chunk 跨至少 2 文件、所有 `expect_citations` 均存在于当前 manifest chunk 集合；违规直接抛 `EvalDataError`，不进入评分。
+- `keywords` 解析前先 trim，trim 后必须非空且唯一。
+- 真拒答率 = `C+D` 中 `format_ok && final_refused`（`refusal_correct`）比例；误拒答率 = `A+B` 中 `format_ok && final_refused` 比例；格式解析失败不计入二者。
+- Cassette 内容 key 必须与文件名一致（`load_cassette` 强制校验）；Live/Record 必须满足 `LLM_MODEL == key_input.model`；`verify-cassette` 校验模型允许列表、prompt/template 版本、`top_k`、检索指纹以及 QA×各组期望 key 集合完整性。
+- Prompt 上下文对 `<<<`/`>>>` 做转义（模板版本 `user-cite-template-v2`）；证据关最小长度 8 码点；拒绝小数形式整数。

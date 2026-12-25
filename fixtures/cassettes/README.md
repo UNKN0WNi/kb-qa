@@ -12,7 +12,7 @@
 每个 cassette 文件包含：
 
 - `key_version`：key 结构版本（当前为 1）；
-- `key_input`：参与哈希的规范化字段（`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v1`）、`top_k`、`question_normalized`、`retrieval_fingerprint`）；`retrieval_fingerprint` 为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`）；
+- `key_input`：参与哈希的规范化字段（`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v2`）、`top_k`、`question_normalized`、`retrieval_fingerprint`）；`retrieval_fingerprint` 为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`）；
 - `response`：模型原始文本响应、历史 token 用量、录制时间、provider 与 model。
 
 原则：

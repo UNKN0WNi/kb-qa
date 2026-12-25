@@ -10,7 +10,7 @@ pub fn command_usage(command : String) -> String {
     "replay" =>
       "usage: kb replay [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [--replay=strict|record]\nStrict replay fails and lists missing keys; --replay=record fills missing cassettes via live mode and never silently falls back."
     "verify-cassette" =>
-      "usage: kb verify-cassette [--cassettes fixtures/cassettes] [--check-retrieval] [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--top-k 4] [cassette.json ...]\nRecomputes sha256(canonical_json(key_input)), checks filename binding, current prompt/template version and top_k; --check-retrieval also binds key_input.retrieval_fingerprint to current Top-K."
+      "usage: kb verify-cassette [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--check-retrieval] [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [cassette.json ...]\nRecomputes sha256(canonical_json(key_input)), checks filename binding, model allowlist, prompt/template version and top_k; default scan checks all expected QA x group keys are present; --check-retrieval also binds retrieval_fingerprint to current Top-K."
     _ => "usage: kb <ingest|ask|eval|replay|verify-cassette> [options]"
   }
 }

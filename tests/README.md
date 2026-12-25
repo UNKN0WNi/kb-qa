@@ -1,6 +1,6 @@
 # tests
 
-- **单元测试**：与各 MoonBit 包同目录，随 `moon test --target native|js|wasm-gc` 运行（当前 56 个测试，三端全绿）。覆盖：
+- **单元测试**：与各 MoonBit 包同目录，随 `moon test --target native|js|wasm-gc` 运行（当前 65 个测试，三端全绿）。覆盖：
   1. `src/verify`：四道校验边界（越界 id、伪造 quote、空白/引号归一化、`refuse:true` 带引用、代码围栏、额外字段）、严格 JSON 解析与运行时降级；
   2. `src/llm`：cassette key 规范化与回放/录制/严格模式策略（replay 永不联网）、cassette 解析与文件名哈希对账；
   3. `src/chunk`、`src/ingest`、`src/index`、`src/textcmp`：BOM/CRLF 归一、HTML 转纯文本、markdown 行号/字节 offset、分块硬上限、BM25 排序与码点 tie-break、分数 1e-9 量化、确定性对数；

@@ -455,7 +455,7 @@ fn fmt_pct(d : Double) -> String {
 fn fmt_opt_pct(d : Double?) -> String {
   match d {
     Some(v) => fmt_pct(v)
-    None => "n/a (no citations)"
+    None => "n/a（无引用）"
   }
 }
 
@@ -607,6 +607,7 @@ test "fixed formatting helper" {
   assert_eq(fmt_fixed(0.667, 3), "0.667")
   assert_eq(fmt_fixed(1.0, 1), "1.0")
   assert_eq(fmt_pct(0.05), "5.0%")
+  assert_eq(fmt_opt_pct(None), "n/a（无引用）")
 }
 
 ///|

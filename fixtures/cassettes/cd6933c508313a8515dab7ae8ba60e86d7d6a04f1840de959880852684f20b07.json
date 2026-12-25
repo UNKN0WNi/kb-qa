@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v2",
+    "top_k": 4,
+    "question_normalized": "故障复盘报告模板共有多少个章节？",
+    "retrieval_fingerprint": "corpus/ops-handbook/incident.md#8:9e5e3012\ncorpus/ops-handbook/incident.md#10:25a91f9e\ncorpus/ops-handbook/capacity.md#15:04a4bb67\ncorpus/ops-handbook/monitoring.md#1:ab3e1e81"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":456,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

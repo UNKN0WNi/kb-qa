@@ -346,12 +346,15 @@ fn parse_heading(text : String) -> (Int, String)? {
   }
   let mut title = slice_chars(chars, i, n).trim().to_owned()
   let tc = title.to_array()
-  let mut end = tc.length()
-  while end > 0 && tc[end - 1] == '#' {
-    end -= 1
+  let mut hash_start = tc.length()
+  while hash_start > 0 && tc[hash_start - 1] == '#' {
+    hash_start -= 1
   }
-  if end < tc.length() {
-    title = slice_chars(tc, 0, end).trim().to_owned()
+  // Only strip an ATX closing sequence when preceded by whitespace; keep C# / F#.
+  if hash_start < tc.length() &&
+    hash_start > 0 &&
+    (tc[hash_start - 1] == ' ' || tc[hash_start - 1] == '\t') {
+    title = slice_chars(tc, 0, hash_start).trim().to_owned()
   }
   Some((level, title))
 }
@@ -545,6 +548,7 @@ fn chunk_markdown_internal(relpath : String, text : String) -> Array[Chunk] {
   let mut cur_lines : Array[Line] = []
   let mut in_fence = false
   let mut fence_marker = ""
+  let mut in_title_preamble = false
   for line in lines {
     let trimmed = line.text.trim().to_owned()
     let is_fence = trimmed.has_prefix("```") || trimmed.has_prefix("~~~")
@@ -573,14 +577,19 @@ fn chunk_markdown_internal(relpath : String, text : String) -> Array[Chunk] {
         }
         stack.push((level, title))
         cur_path = stack_path(stack)
+        in_title_preamble = level == 1
       }
       None => {
         let t = line.text.trim().to_owned()
-        // Skip document-level blockquote notes right under the title heading.
-        if stack.length() == 1 && t.has_prefix(">") {
-          continue
+        // Only skip document-level preamble blockquotes right after a level-1
+        // title and before its first body line; later blockquotes are evidence.
+        if in_title_preamble {
+          if t.is_empty() || t.has_prefix(">") {
+            continue
+          } else {
+            in_title_preamble = false
+          }
         }
-        // Skip preamble lines before the first heading (e.g. blockquote notes).
         if cur_path != "" || stack.length() > 0 {
           cur_lines.push(line)
         }
@@ -669,4 +678,31 @@ test "plain text window keeps overlap and valid line numbers" {
     assert_true(c.meta.start_line >= 1)
     assert_true(c.meta.end_line >= c.meta.start_line)
   }
+}
+
+///|
+test "blockquotes in section body are kept, title preamble blockquotes skipped" {
+  let text1 = "## 概述\n\n> 注意：保留此提示\n\n正文段落内容足够长。\n"
+  let c1 = chunk_markdown("a.md", text1)
+  assert_eq(c1.length(), 1)
+  assert_true(c1[0].content.contains("注意：保留此提示"))
+  let text2 = "# 手册\n\n正文第一段内容。\n\n> 正文中的提示保留\n"
+  let c2 = chunk_markdown("b.md", text2)
+  assert_eq(c2.length(), 1)
+  assert_true(c2[0].content.contains("正文中的提示保留"))
+  let text3 = "# 手册\n\n> 文档级引用说明\n\n## 章节\n\n章节正文内容。\n"
+  let c3 = chunk_markdown("c.md", text3)
+  assert_eq(c3.length(), 1)
+  assert_eq(c3[0].meta.heading_path, "手册 > 章节")
+  assert_eq(c3[0].content.contains("文档级引用说明"), false)
+}
+
+///|
+test "heading closing hashes need preceding whitespace" {
+  let text = "# C# 指南\n\n内容一。\n\n## 问题#\n\n内容二。\n\n## 标题 ##\n\n内容三。\n"
+  let chunks = chunk_markdown("h.md", text)
+  assert_eq(chunks.length(), 3)
+  assert_eq(chunks[0].meta.heading_path, "C# 指南")
+  assert_eq(chunks[1].meta.heading_path, "C# 指南 > 问题#")
+  assert_eq(chunks[2].meta.heading_path, "C# 指南 > 标题")
 }
