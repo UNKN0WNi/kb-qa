@@ -7,7 +7,7 @@
 
 ## 当前状态：MVP 已完成（W0 回退路线，离线回放评测全绿）
 
-> 测试通过率 / 质量 gate 全部通过；当前结果绑定 `fixtures/manifest.json` 的 `chunking_version = v3` 与 `chunk_manifest_sha256 = f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c`（对应评测 commit 见文末“基线与消融”说明）。
+> 测试通过率 / 质量 gate 全部通过；当前结果绑定评测 commit `a6540facad19` 与 `fixtures/manifest.json` 的 `chunking_version = v3`、`chunk_manifest_sha256 = f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c`（代码或语料变化后必须重跑 `kb eval` 并更新此处）。
 
 本仓库已实现完整的离线问答与可回放评测闭环：
 
