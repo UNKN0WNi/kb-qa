@@ -7,6 +7,7 @@ pub struct ItemResult {
   expect_answerable : Bool
   replay_miss : Bool
   provider_error : Bool
+  cassette_error : Bool
   replay_key : String
   format_ok : Bool
   model_refused : Bool
@@ -55,6 +56,7 @@ pub struct GroupMetrics {
   out_of_scope_total : Int
   replay_miss_count : Int
   provider_error_count : Int
+  cassette_error_count : Int
   input_tokens_total : Int?
   output_tokens_total : Int?
   tokens_historical : Bool
@@ -133,6 +135,7 @@ pub fn score_item(
 ) -> ItemResult {
   let expected_ids = item.expect_citations
   let provider_error = refusal_reason.has_prefix("provider_error: ")
+  let cassette_error = refusal_reason.has_prefix("cassette_error: ")
   let answer_valid = format_ok && !replay_miss
   let refusal_correct = answer_valid && (if item.expect_answerable {
     !final_refused
@@ -191,6 +194,7 @@ pub fn score_item(
     expect_answerable: item.expect_answerable,
     replay_miss,
     provider_error,
+    cassette_error,
     replay_key,
     format_ok,
     model_refused,
@@ -252,6 +256,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
   let mut out_of_scope_total = 0
   let mut replay_miss_count = 0
   let mut provider_error_count = 0
+  let mut cassette_error_count = 0
   let mut in_total = 0
   let mut out_total = 0
   let mut have_in = false
@@ -283,7 +288,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
         false_refusal_count += 1
       }
     }
-    if !it.format_ok && !it.replay_miss && !it.provider_error {
+    if !it.format_ok && !it.replay_miss && !it.provider_error && !it.cassette_error {
       format_failure_count += 1
     }
     out_of_scope_total += it.out_of_scope_count
@@ -292,6 +297,9 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
     }
     if it.provider_error {
       provider_error_count += 1
+    }
+    if it.cassette_error {
+      cassette_error_count += 1
     }
     match it.input_tokens {
       Some(v) => {
@@ -359,6 +367,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
     out_of_scope_total,
     replay_miss_count,
     provider_error_count,
+    cassette_error_count,
     input_tokens_total: if have_in { Some(in_total) } else { None },
     output_tokens_total: if have_out { Some(out_total) } else { None },
     tokens_historical: all_historical && n > 0,

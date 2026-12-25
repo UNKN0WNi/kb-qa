@@ -129,3 +129,9 @@ W1 实现时必须写死并测试：
 - **ingest 完整性**：非法 UTF-8 或读取失败的语料文件被跳过时，`kb ingest` 列出 skipped、拒绝写不完整 manifest 并返回非零；`--strict` 对任意 skipped 文件失败。
 - **verify-cassette 文档限制**：位置参数模式明确标注无法区分同模型同问题下的 full/B0/B2 角色（`key_input` 无 group 字段），默认目录扫描校验完整期望 key 集合；成功文案同步说明。
 - **跨端断言与清理**：`cross_target_test.mbt` 增加 `strict_pass` 布尔判定断言；清理 `report.mbt` 遗留的未使用闭包与变量。
+
+## 12. 第五轮评审修复
+
+- **本地 cassette 错误独立分类**：`call_provider` 将 `InvalidCassette` 记为 `cassette_error: ...`，其余异常记为 `provider_error: ...`；`ItemResult.cassette_error` / `GroupMetrics.cassette_error_count`、`RedlineStatus.cassette_errors` 与报告 JSON/Markdown/notes 同步新增，红线要求 `cassette_errors == 0`。
+- **`kb replay` 退出码修复**：命中数扣除 replay miss、provider error、cassette error 三类；分别输出 `MISS` / `PROVIDER_ERROR` / `CASSETTE_ERROR` 明细与每类计数；只有三类均为 0 才返回 0，并由 `replay_exit_code` 单测覆盖。
+- **测试**：新增 cassette_error 计分与 replay 退出码测试（三端各 87 个测试）。

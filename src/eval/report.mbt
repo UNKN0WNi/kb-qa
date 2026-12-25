@@ -159,6 +159,10 @@ fn metrics_to_json(m : GroupMetrics, indent : String) -> String {
   sb.write_string(m.provider_error_count.to_string())
   sb.write_string(",\n")
   sb.write_string(inner)
+  sb.write_string("\"cassette_error_count\": ")
+  sb.write_string(m.cassette_error_count.to_string())
+  sb.write_string(",\n")
+  sb.write_string(inner)
   sb.write_string("\"input_tokens_total\": ")
   sb.write_string(jopt_int(m.input_tokens_total))
   sb.write_string(",\n")
@@ -207,6 +211,10 @@ fn item_to_json(it : ItemResult, indent : String) -> String {
   sb.write_string(inner)
   sb.write_string("\"provider_error\": ")
   sb.write_string(jbool(it.provider_error))
+  sb.write_string(",\n")
+  sb.write_string(inner)
+  sb.write_string("\"cassette_error\": ")
+  sb.write_string(jbool(it.cassette_error))
   sb.write_string(",\n")
   sb.write_string(inner)
   sb.write_string("\"replay_key\": ")
@@ -382,6 +390,9 @@ pub fn report_to_json(r : EvalReport) -> String {
   sb.write_string("    \"provider_errors\": ")
   sb.write_string(r.redlines.provider_errors.to_string())
   sb.write_string(",\n")
+  sb.write_string("    \"cassette_errors\": ")
+  sb.write_string(r.redlines.cassette_errors.to_string())
+  sb.write_string(",\n")
   sb.write_string("    \"manifest_drift\": ")
   sb.write_string(jbool(r.redlines.manifest_drift))
   sb.write_string(",\n")
@@ -425,7 +436,7 @@ pub fn report_to_json(r : EvalReport) -> String {
   sb.write_string("    \"latency\": \"replay latency includes local retrieval and verification overhead\",\n")
   sb.write_string("    \"citation_macro\": \"P/R/F1 macro means are over answerable items (A+B) only; refusal items are not mixed in\",\n")
   sb.write_string("    \"refusal_rates\": \"true refusal (C+D) and false refusal (A+B) are reported separately\",\n")
-  sb.write_string("    \"provider_errors\": \"replay_misses counts missing cassettes only; provider/HTTP errors are counted separately in provider_errors\"\n")
+  sb.write_string("    \"provider_errors\": \"replay_misses counts missing cassettes only; provider/HTTP errors and corrupt/mismatched cassette errors are counted separately\"\n")
   sb.write_string("  }\n")
   sb.write_string("}\n")
   sb.to_string()
@@ -536,6 +547,8 @@ fn group_row(g : GroupResult) -> String {
   " | " +
   m.provider_error_count.to_string() +
   " | " +
+  m.cassette_error_count.to_string() +
+  " | " +
   m.latency_p50_ms.to_string() +
   " | " +
   m.latency_p95_ms.to_string() +
@@ -616,6 +629,13 @@ pub fn report_to_markdown(r : EvalReport) -> String {
     " |\n",
   )
   sb.write_string(
+    "| cassette errors (all groups) | " +
+    r.redlines.cassette_errors.to_string() +
+    " | == 0 | " +
+    jbool(r.redlines.cassette_errors == 0) +
+    " |\n",
+  )
+  sb.write_string(
     "| manifest drift | " +
     (if r.redlines.manifest_drift { "detected" } else { "none" }) +
     " | none | " +
@@ -644,10 +664,10 @@ pub fn report_to_markdown(r : EvalReport) -> String {
   )
   sb.write_string("## Quality metrics and ablations\n\n")
   sb.write_string(
-    "| group | strict pass | P (macro) | R (macro) | F1 (macro) | evidence verifiable | true refusal (C+D) | false refusal (A+B) | keyword coverage (all) | keyword coverage (A+B) | format fail | out-of-scope | replay miss | provider err | p50 ms | p95 ms | tokens in/out |\n",
+    "| group | strict pass | P (macro) | R (macro) | F1 (macro) | evidence verifiable | true refusal (C+D) | false refusal (A+B) | keyword coverage (all) | keyword coverage (A+B) | format fail | out-of-scope | replay miss | provider err | cassette err | p50 ms | p95 ms | tokens in/out |\n",
   )
   sb.write_string(
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
   )
   sb.write_string(group_row(r.full) + "\n")
   sb.write_string(group_row(r.b0) + "\n")
@@ -661,7 +681,7 @@ pub fn report_to_markdown(r : EvalReport) -> String {
   sb.write_string("- Replay token counts are historical values recorded in cassettes; latency includes local retrieval and verification overhead.\n")
   sb.write_string("- Evidence verifiable rate denominator is zero -> n/a (no citations), never faked as 1.0.\n")
   sb.write_string("- keyword coverage (all) includes refusal categories whose empty keywords are vacuously 1.0; the quality gate uses answerable-only (A+B) keyword coverage.\n")
-  sb.write_string("- Replay misses (missing cassettes) and provider errors (live/record HTTP/API failures) are reported separately; neither is counted as correct refusal, strict pass, format failure, or false refusal.\n")
+  sb.write_string("- Replay misses (missing cassettes), provider errors (live/record HTTP/API failures), and cassette errors (corrupt or key-mismatched local cassette files) are reported separately; none is counted as correct refusal, strict pass, format failure, or false refusal.\n")
   sb.write_string("- B2 treats whole documents as retrieval/prompt units (doc-level citation ids), so chunk-level expected ids do not match.\n")
   sb.to_string()
 }
@@ -684,6 +704,7 @@ test "report json and markdown share the same report" {
     format_failure_rate: 0.0,
     replay_misses: 0,
     provider_errors: 0,
+    cassette_errors: 0,
     manifest_drift: false,
   }
   let r = EvalReport::{
@@ -725,6 +746,7 @@ test "report exposes answerable keyword mean and quality gates" {
     format_failure_rate: 0.0,
     replay_misses: 0,
     provider_errors: 0,
+    cassette_errors: 0,
     manifest_drift: false,
   }
   let r = EvalReport::{

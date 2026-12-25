@@ -60,6 +60,7 @@ AND (keyword_coverage >= 0.5)
 | 格式解析失败率 | `<= 0.05` | 40 条时最多 2 条格式失败（2/40 = 5%） |
 | 回放未命中数 | `== 0` | 仅计缺失 cassette（`--replay=strict` 默认）；provider/HTTP 失败另计 `provider_errors` |
 | provider 错误数 | `== 0` | live/record 的 HTTP/API/配置失败；单条失败记为 `provider_error` 并继续生成完整报告，不伪装成 replay miss |
+| cassette 错误数 | `== 0` | 本地 cassette 非法 JSON/无法读取/文件名 key 不符；单列 `cassette_error`，不混入 replay miss 或 provider error |
 | manifest 漂移 | 无 | 有差异先失败，根本不进入模型评分 |
 
 ### 3.1 质量 gate（full 组，与红线共同决定 `gate_passed`）
@@ -134,3 +135,8 @@ AND (keyword_coverage >= 0.5)
 - `verify-cassette` 位置参数单文件模式仅可校验 key/model/检索指纹允许集，因 `key_input` 无组别字段，无法区分同模型同问题下的 full/B0/B2 角色；默认目录扫描校验完整 QA×四组期望 key 集合与缺失/多余 key，作为 CI 兜底（帮助与成功文案已明确标注）。
 - `kb ingest` 遇非法 UTF-8/读取失败文件时列出 skipped 并返回非零、拒绝写不完整 manifest；`--strict` 对任意 skipped 文件失败。
 - 跨端快照补上 `strict_pass` 布尔判定断言，与文档口径一致。
+
+## 11. 第五轮评审口径补齐
+
+- 本地 cassette 损坏/文件名 key 不符（`InvalidCassette`）在 runner 中归类为 `cassette_error`（不是 `provider_error` 也不是 `replay_miss`），报告新增 `cassette_error_count` / `cassette_errors` 与红线 `cassette_errors == 0`。
+- `kb replay` 的命中数改为 `total - replay_miss_count - provider_error_count - cassette_error_count`，分别打印 `MISS` / `PROVIDER_ERROR` / `CASSETTE_ERROR` 明细；任一类非零即退出码 1（`replay_exit_code` 有单测覆盖）。

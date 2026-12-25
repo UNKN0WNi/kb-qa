@@ -115,6 +115,7 @@ async fn call_provider(
     @prompt.SYSTEM_PROMPT,
     user_prompt,
   ) catch {
+    @llm.InvalidCassette(msg) => @llm.Miss("cassette_error: " + msg)
     e => @llm.Miss("provider_error: " + @llm.LlmError::message(e))
   }
 }
@@ -138,7 +139,8 @@ fn miss_item(
   miss_detail : String,
 ) -> ItemResult {
   let is_provider = miss_detail.has_prefix("provider_error: ")
-  let reason = if is_provider {
+  let is_cassette = miss_detail.has_prefix("cassette_error: ")
+  let reason = if is_provider || is_cassette {
     miss_detail
   } else {
     "replay_miss"
@@ -146,7 +148,7 @@ fn miss_item(
   score_item(
     group,
     item,
-    !is_provider,
+    !is_provider && !is_cassette,
     key,
     false,
     false,
@@ -480,11 +482,16 @@ pub async fn run_eval(options : EvalOptions) -> EvalReport raise EvalError {
     b0.metrics.provider_error_count +
     b1.metrics.provider_error_count +
     b2.metrics.provider_error_count
+  let cassette_errors = full.metrics.cassette_error_count +
+    b0.metrics.cassette_error_count +
+    b1.metrics.cassette_error_count +
+    b2.metrics.cassette_error_count
   let status = RedlineStatus::{
     out_of_scope_citations: full.metrics.out_of_scope_total,
     format_failure_rate: full.metrics.format_failure_rate,
     replay_misses,
     provider_errors,
+    cassette_errors,
     manifest_drift: false,
   }
   let gate = redlines_pass(status) && quality_gates_pass(full.metrics)
@@ -553,6 +560,17 @@ test "provider_error_item is counted separately from replay misses and format fa
   assert_eq(m.replay_miss_count, 0)
   assert_eq(m.format_failure_count, 0)
   assert_eq(m.strict_pass_count, 0)
+  let corrupt = miss_item("full", item_a, "key-a", 4, "cassette_error: filename key mismatch")
+  assert_true(corrupt.cassette_error)
+  assert_eq(corrupt.provider_error, false)
+  assert_eq(corrupt.replay_miss, false)
+  assert_eq(corrupt.strict_pass, false)
+  assert_eq(corrupt.refusal_correct, false)
+  let mc = aggregate_items([corrupt])
+  assert_eq(mc.cassette_error_count, 1)
+  assert_eq(mc.provider_error_count, 0)
+  assert_eq(mc.replay_miss_count, 0)
+  assert_eq(mc.format_failure_count, 0)
 }
 
 ///|

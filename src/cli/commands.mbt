@@ -698,8 +698,13 @@ async fn cmd_replay(args : Array[String]) -> Int {
   println("replay mode: " + report.replay_mode + " (model=" + report.model + ", b1_model=" + report.b1_model + ")")
   let groups = [report.full, report.b0, report.b1, report.b2]
   let mut misses = 0
+  let mut provider_errors = 0
+  let mut cassette_errors = 0
   for g in groups {
-    let hit = g.metrics.total - g.metrics.replay_miss_count
+    let hit = g.metrics.total -
+      g.metrics.replay_miss_count -
+      g.metrics.provider_error_count -
+      g.metrics.cassette_error_count
     println(
       "  " +
       g.group +
@@ -708,18 +713,59 @@ async fn cmd_replay(args : Array[String]) -> Int {
       "/" +
       g.metrics.total.to_string() +
       ", misses " +
-      g.metrics.replay_miss_count.to_string(),
+      g.metrics.replay_miss_count.to_string() +
+      ", provider errors " +
+      g.metrics.provider_error_count.to_string() +
+      ", cassette errors " +
+      g.metrics.cassette_error_count.to_string(),
     )
     for it in g.items {
       if it.replay_miss {
         misses += 1
         println("  MISS " + g.group + " " + it.id + " key=" + it.replay_key)
+      } else if it.provider_error {
+        provider_errors += 1
+        println(
+          "  PROVIDER_ERROR " +
+          g.group +
+          " " +
+          it.id +
+          " key=" +
+          it.replay_key +
+          " reason=" +
+          it.refusal_reason,
+        )
+      } else if it.cassette_error {
+        cassette_errors += 1
+        println(
+          "  CASSETTE_ERROR " +
+          g.group +
+          " " +
+          it.id +
+          " key=" +
+          it.replay_key +
+          " reason=" +
+          it.refusal_reason,
+        )
       }
     }
   }
-  if misses == 0 {
+  replay_exit_code(misses, provider_errors, cassette_errors)
+}
+
+///|
+fn replay_exit_code(misses : Int, provider_errors : Int, cassette_errors : Int) -> Int {
+  if misses == 0 && provider_errors == 0 && cassette_errors == 0 {
     0
   } else {
+    println(
+      "replay failed: misses=" +
+      misses.to_string() +
+      ", provider_errors=" +
+      provider_errors.to_string() +
+      ", cassette_errors=" +
+      cassette_errors.to_string(),
+    )
     1
   }
 }
@@ -1116,4 +1162,12 @@ test "unix root path is preserved by join_path" {
   assert_eq(join_path("/", "eval.json"), "/eval.json")
   assert_eq(join_path("/tmp/", "eval.json"), "/tmp/eval.json")
   assert_eq(join_path("", "eval.json"), "eval.json")
+}
+
+///|
+test "replay exit code fails on misses provider errors and cassette errors" {
+  assert_eq(replay_exit_code(0, 0, 0), 0)
+  assert_eq(replay_exit_code(1, 0, 0), 1)
+  assert_eq(replay_exit_code(0, 1, 0), 1)
+  assert_eq(replay_exit_code(0, 0, 1), 1)
 }
