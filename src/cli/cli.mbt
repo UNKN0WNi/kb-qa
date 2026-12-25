@@ -1,14 +1,32 @@
 ///|
+pub fn command_usage(command : String) -> String {
+  match command {
+    "ingest" =>
+      "usage: kb ingest <dir> [--out manifest.json] [--prefix <relpath-prefix>] [--source <note>]\nScans md/html/txt, normalizes UTF-8/BOM/CRLF, chunks, and writes manifest.json (default <dir>/manifest.json)."
+    "ask" =>
+      "usage: kb ask \"<question>\" [--corpus fixtures/corpus] [--prefix corpus] [--manifest fixtures/manifest.json] [--cassettes fixtures/cassettes] [--top-k 4] [--model kb-fixture-oracle-v1] [--replay=strict|record|live]\nRetrieves Top-K chunks, replays (or records/live-calls) the model, verifies 4 gates and degrades out-of-scope at runtime."
+    "eval" =>
+      "usage: kb eval [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--out-dir reports] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [--replay=strict|record|live]\nRuns drift check + replay evaluation for full and B0/B1/B2 ablations; writes reports/eval.json and reports/eval.md."
+    "replay" =>
+      "usage: kb replay [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [--replay=strict|record]\nStrict replay fails and lists missing keys; --replay=record fills missing cassettes via live mode and never silently falls back."
+    "verify-cassette" =>
+      "usage: kb verify-cassette [--cassettes fixtures/cassettes] [--check-retrieval] [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--top-k 4] [cassette.json ...]\nRecomputes sha256(canonical_json(key_input)), checks filename binding, current prompt/template version and top_k; --check-retrieval also binds key_input.retrieval_fingerprint to current Top-K."
+    _ => "usage: kb <ingest|ask|eval|replay|verify-cassette> [options]"
+  }
+}
+
+///|
 pub fn help_text() -> String {
   let lines = [
-    "kb-qa (skeleton pre-W0/W1)",
+    "kb-qa: local KB QA with verifiable citations and offline replayable evaluation",
     "usage: kb <command> [options]",
     "commands:",
-    "  ingest <dir>        scan md/html/txt, chunk, write manifest.json (planned W1)",
-    "  ask <question>      retrieve, generate cited answer, verify 4 gates (planned W1/W2)",
-    "  eval                drift check + strict replay evaluation + baselines (planned W2/W3)",
-    "  replay              replay cassettes (--replay=strict|record; never silent live) (planned W2)",
-    "  verify-cassette     verify cassette key hash and bound retrieval fingerprint (planned W2)",
+    "  ingest <dir>        scan md/html/txt, normalize, chunk, write manifest.json",
+    "  ask <question>      retrieve Top-K, replay/record/live model, 4-gate verify, runtime degrade",
+    "  eval                manifest drift check + strict replay eval + B0/B1/B2 baselines + reports",
+    "  replay              strict replay or explicit --replay=record fill-missing (never silent live)",
+    "  verify-cassette     re-hash cassette keys and optionally check bound retrieval fingerprint",
+    "Strict replay needs no network and no API key. Run `kb <command> --help` for options.",
     "Run with no command or --help to print this message.",
   ]
   join_lines(lines)
@@ -28,7 +46,8 @@ pub fn join_lines(lines : Array[String]) -> String {
 
 ///|
 /// Pure dispatcher returning output text so unit tests and cross-target checks
-/// do not need filesystem or network access. Exit-code mapping lives in cmd/kb.
+/// do not need filesystem or network access. The async `run_cli` returns the
+/// process exit code and cmd/kb passes it to `@env.exit`.
 pub fn run_command(command : String) -> String {
   if command == "" || command == "help" || command == "--help" || command == "-h" {
     return help_text()
@@ -41,20 +60,7 @@ pub fn run_command(command : String) -> String {
   if !known {
     return "unknown command: " + command + "\n\n" + help_text()
   }
-  "kb " + command + " is not implemented in the project skeleton (see docs/development-plan-v2.md)."
-}
-
-///|
-pub fn is_success_command(command : String) -> Bool {
-  command == "" ||
-  command == "help" ||
-  command == "--help" ||
-  command == "-h" ||
-  command == "ingest" ||
-  command == "ask" ||
-  command == "eval" ||
-  command == "replay" ||
-  command == "verify-cassette"
+  command_usage(command)
 }
 
 ///|
@@ -67,6 +73,8 @@ pub fn architecture_modules() -> String {
     @llm.module_summary(),
     @verify.module_summary(),
     @eval.module_summary(),
+    @platform.module_summary(),
+    @sha256.module_summary(),
   ]
   join_lines(lines)
 }
@@ -79,9 +87,8 @@ test "help text matches default command" {
 }
 
 ///|
-test "module skeleton refuses to fake command success" {
-  assert_true(is_success_command("--help"))
-  assert_eq(is_success_command("bogus"), false)
+test "command help and usage are distinct" {
   assert_true(run_command("eval") != help_text())
   assert_eq(run_command("eval") == run_command("replay"), false)
+  assert_true(run_command("bogus").contains("unknown command"))
 }

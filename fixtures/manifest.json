@@ -1,0 +1,1531 @@
+{
+  "chunking_version": "v1",
+  "source": "self-authored fixtures (Apache-2.0)",
+  "files": [
+    {
+      "relpath": "corpus/ops-handbook/access.md",
+      "sha256": "2aa629d2a23769a146fa3104d2c89e858d7ea9acbbec75e80947d5b6160d816c",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/access.md#0",
+          "relpath": "corpus/ops-handbook/access.md",
+          "index": 0,
+          "content_sha8": "c633e53a",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 110,
+          "end_byte": 272,
+          "heading_path": "星舟内部权限与应急手册 > 临时权限"
+        },
+        {
+          "id": "corpus/ops-handbook/access.md#1",
+          "relpath": "corpus/ops-handbook/access.md",
+          "index": 1,
+          "content_sha8": "5db294c8",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 291,
+          "end_byte": 407,
+          "heading_path": "星舟内部权限与应急手册 > 审计日志"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/backup.md",
+      "sha256": "5a50d7c3ed33b4556bd505a18f6e426ff4e3e3d54cda0a4f7148ff665af0b009",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/backup.md#0",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 0,
+          "content_sha8": "73016ba5",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 146,
+          "end_byte": 729,
+          "heading_path": "星舟内部备份与恢复手册 > 备份范围"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#1",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 1,
+          "content_sha8": "f48cf922",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 748,
+          "end_byte": 1324,
+          "heading_path": "星舟内部备份与恢复手册 > 备份保留"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#2",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 2,
+          "content_sha8": "76f7d344",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1343,
+          "end_byte": 1926,
+          "heading_path": "星舟内部备份与恢复手册 > 恢复目标"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#3",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 3,
+          "content_sha8": "7fff6228",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 1945,
+          "end_byte": 2580,
+          "heading_path": "星舟内部备份与恢复手册 > 备份加密"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#4",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 4,
+          "content_sha8": "98d1d5bb",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2602,
+          "end_byte": 3196,
+          "heading_path": "星舟内部备份与恢复手册 > 跨区域复制"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#5",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 5,
+          "content_sha8": "b23a5c56",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3215,
+          "end_byte": 3837,
+          "heading_path": "星舟内部备份与恢复手册 > 恢复演练"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#6",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 6,
+          "content_sha8": "87e9e7b4",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 3856,
+          "end_byte": 4483,
+          "heading_path": "星舟内部备份与恢复手册 > 恢复流程"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#7",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 7,
+          "content_sha8": "a4840580",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4502,
+          "end_byte": 5085,
+          "heading_path": "星舟内部备份与恢复手册 > 备份监控"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#8",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 8,
+          "content_sha8": "5d56da1b",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5107,
+          "end_byte": 5722,
+          "heading_path": "星舟内部备份与恢复手册 > 数据一致性"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#9",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 9,
+          "content_sha8": "efd7ba6d",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 5744,
+          "end_byte": 6318,
+          "heading_path": "星舟内部备份与恢复手册 > 容量与成本"
+        },
+        {
+          "id": "corpus/ops-handbook/backup.md#10",
+          "relpath": "corpus/ops-handbook/backup.md",
+          "index": 10,
+          "content_sha8": "4f69a03c",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6337,
+          "end_byte": 6940,
+          "heading_path": "星舟内部备份与恢复手册 > 外部依赖"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/capacity.md",
+      "sha256": "23dcbaa7533ef13c7c43547a4459b58c098d697685ca4b6e955a98c5bfb98f9e",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/capacity.md#0",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 0,
+          "content_sha8": "37775043",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 143,
+          "end_byte": 779,
+          "heading_path": "星舟内部容量规划手册 > 容量指标"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#1",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 1,
+          "content_sha8": "e1295ace",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 798,
+          "end_byte": 1456,
+          "heading_path": "星舟内部容量规划手册 > 容量预警"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#2",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 2,
+          "content_sha8": "5a4af81d",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1475,
+          "end_byte": 2157,
+          "heading_path": "星舟内部容量规划手册 > 扩容流程"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#3",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 3,
+          "content_sha8": "c66bbe45",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2176,
+          "end_byte": 2854,
+          "heading_path": "星舟内部容量规划手册 > 压测规范"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#4",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 4,
+          "content_sha8": "5e7b55f1",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2873,
+          "end_byte": 3539,
+          "heading_path": "星舟内部容量规划手册 > 弹性伸缩"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#5",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 5,
+          "content_sha8": "735aba72",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3561,
+          "end_byte": 4234,
+          "heading_path": "星舟内部容量规划手册 > 数据库容量"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#6",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 6,
+          "content_sha8": "72409ed6",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4253,
+          "end_byte": 4918,
+          "heading_path": "星舟内部容量规划手册 > 缓存容量"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#7",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 7,
+          "content_sha8": "a9138f8d",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4943,
+          "end_byte": 5582,
+          "heading_path": "星舟内部容量规划手册 > 消息队列容量"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#8",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 8,
+          "content_sha8": "14bf9bde",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5601,
+          "end_byte": 6257,
+          "heading_path": "星舟内部容量规划手册 > 存储容量"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#9",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 9,
+          "content_sha8": "40dbfc8a",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 6276,
+          "end_byte": 6960,
+          "heading_path": "星舟内部容量规划手册 > 网络容量"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#10",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 10,
+          "content_sha8": "8f792e3c",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6979,
+          "end_byte": 7641,
+          "heading_path": "星舟内部容量规划手册 > 容量预测"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#11",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 11,
+          "content_sha8": "a97c5211",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 7660,
+          "end_byte": 8313,
+          "heading_path": "星舟内部容量规划手册 > 成本优化"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#12",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 12,
+          "content_sha8": "041fdb0e",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 8332,
+          "end_byte": 8936,
+          "heading_path": "星舟内部容量规划手册 > 容量预算"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#13",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 13,
+          "content_sha8": "f4c266c3",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 8955,
+          "end_byte": 9552,
+          "heading_path": "星舟内部容量规划手册 > 容量评审"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#14",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 14,
+          "content_sha8": "61e2f0a5",
+          "start_line": 63,
+          "end_line": 63,
+          "start_byte": 9571,
+          "end_byte": 10176,
+          "heading_path": "星舟内部容量规划手册 > 资源回收"
+        },
+        {
+          "id": "corpus/ops-handbook/capacity.md#15",
+          "relpath": "corpus/ops-handbook/capacity.md",
+          "index": 15,
+          "content_sha8": "04a4bb67",
+          "start_line": 67,
+          "end_line": 67,
+          "start_byte": 10195,
+          "end_byte": 10801,
+          "heading_path": "星舟内部容量规划手册 > 容量复盘"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/change.md",
+      "sha256": "66addc73702b66d370933905ba59637c6e286d0b6cdd199d39d41393565c1c86",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/change.md#0",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 0,
+          "content_sha8": "de9d697a",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 143,
+          "end_byte": 770,
+          "heading_path": "星舟内部变更管理手册 > 变更分类"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#1",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 1,
+          "content_sha8": "c8c96a67",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 792,
+          "end_byte": 1383,
+          "heading_path": "星舟内部变更管理手册 > 变更单内容"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#2",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 2,
+          "content_sha8": "a6ec6400",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1402,
+          "end_byte": 2050,
+          "heading_path": "星舟内部变更管理手册 > 评审时限"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#3",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 3,
+          "content_sha8": "e3a3bb5c",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2069,
+          "end_byte": 2714,
+          "heading_path": "星舟内部变更管理手册 > 变更窗口"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#4",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 4,
+          "content_sha8": "58b38e7d",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2733,
+          "end_byte": 3336,
+          "heading_path": "星舟内部变更管理手册 > 审批权限"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#5",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 5,
+          "content_sha8": "4fac800d",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3355,
+          "end_byte": 4006,
+          "heading_path": "星舟内部变更管理手册 > 紧急变更"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#6",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 6,
+          "content_sha8": "7b81ee6e",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4028,
+          "end_byte": 4661,
+          "heading_path": "星舟内部变更管理手册 > 高风险操作"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#7",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 7,
+          "content_sha8": "d567dec4",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4680,
+          "end_byte": 5325,
+          "heading_path": "星舟内部变更管理手册 > 回滚计划"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#8",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 8,
+          "content_sha8": "5466484b",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5347,
+          "end_byte": 5919,
+          "heading_path": "星舟内部变更管理手册 > 验证与关闭"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#9",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 9,
+          "content_sha8": "b3355359",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 5938,
+          "end_byte": 6583,
+          "heading_path": "星舟内部变更管理手册 > 标准变更"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#10",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 10,
+          "content_sha8": "d974c4f0",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6605,
+          "end_byte": 7287,
+          "heading_path": "星舟内部变更管理手册 > 冻结期管理"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#11",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 11,
+          "content_sha8": "3d29df37",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 7306,
+          "end_byte": 7900,
+          "heading_path": "星舟内部变更管理手册 > 变更观察"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#12",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 12,
+          "content_sha8": "bd8df04e",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 7928,
+          "end_byte": 8511,
+          "heading_path": "星舟内部变更管理手册 > 变更沟通与公告"
+        },
+        {
+          "id": "corpus/ops-handbook/change.md#13",
+          "relpath": "corpus/ops-handbook/change.md",
+          "index": 13,
+          "content_sha8": "5cb54fd1",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 8536,
+          "end_byte": 9117,
+          "heading_path": "星舟内部变更管理手册 > 变更平台维护"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/data.md",
+      "sha256": "1d0752cb955e4fcdcd426883e9975cf607100011f7b8e5486eafed21def92f19",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/data.md#0",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 0,
+          "content_sha8": "e70c168d",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 158,
+          "end_byte": 872,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据分类分级"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#1",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 1,
+          "content_sha8": "982b9575",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 897,
+          "end_byte": 1666,
+          "heading_path": "星舟内部数据治理与合规手册 > 个人信息范围"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#2",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 2,
+          "content_sha8": "88068d69",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1685,
+          "end_byte": 2429,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据脱敏"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#3",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 3,
+          "content_sha8": "134c0c41",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2448,
+          "end_byte": 3164,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据导出"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#4",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 4,
+          "content_sha8": "b2834f41",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 3189,
+          "end_byte": 3956,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据保留期限"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#5",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 5,
+          "content_sha8": "b2f489d4",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3975,
+          "end_byte": 4663,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据删除"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#6",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 6,
+          "content_sha8": "c560a0ee",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4682,
+          "end_byte": 5339,
+          "heading_path": "星舟内部数据治理与合规手册 > 跨境传输"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#7",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 7,
+          "content_sha8": "b68e1263",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 5358,
+          "end_byte": 6036,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据共享"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#8",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 8,
+          "content_sha8": "fa980a4a",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 6061,
+          "end_byte": 6777,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据访问审计"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#9",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 9,
+          "content_sha8": "d20327af",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 6796,
+          "end_byte": 7471,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据质量"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#10",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 10,
+          "content_sha8": "f9990c0c",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 7496,
+          "end_byte": 8158,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据质量监控"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#11",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 11,
+          "content_sha8": "81fcd13c",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 8183,
+          "end_byte": 8910,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据泄露响应"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#12",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 12,
+          "content_sha8": "e3b13abf",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 8935,
+          "end_byte": 9604,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据处理协议"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#13",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 13,
+          "content_sha8": "9fe55197",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 9629,
+          "end_byte": 10274,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据治理职责"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#14",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 14,
+          "content_sha8": "15e18a31",
+          "start_line": 63,
+          "end_line": 63,
+          "start_byte": 10299,
+          "end_byte": 10918,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据合规培训"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#15",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 15,
+          "content_sha8": "9b490f4d",
+          "start_line": 67,
+          "end_line": 67,
+          "start_byte": 10946,
+          "end_byte": 11598,
+          "heading_path": "星舟内部数据治理与合规手册 > 第三方数据处理"
+        },
+        {
+          "id": "corpus/ops-handbook/data.md#16",
+          "relpath": "corpus/ops-handbook/data.md",
+          "index": 16,
+          "content_sha8": "26dbaa6e",
+          "start_line": 71,
+          "end_line": 71,
+          "start_byte": 11629,
+          "end_byte": 12316,
+          "heading_path": "星舟内部数据治理与合规手册 > 数据生命周期管理"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/deploy.md",
+      "sha256": "2809ddc4c99b67075e8a111c5bee76a791b5ca78b2324e8d6b0632cd6b193e8a",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/deploy.md#0",
+          "relpath": "corpus/ops-handbook/deploy.md",
+          "index": 0,
+          "content_sha8": "ca4a6767",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 137,
+          "end_byte": 252,
+          "heading_path": "星舟内部发布手册 > 发布窗口"
+        },
+        {
+          "id": "corpus/ops-handbook/deploy.md#1",
+          "relpath": "corpus/ops-handbook/deploy.md",
+          "index": 1,
+          "content_sha8": "1b430dbb",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 271,
+          "end_byte": 385,
+          "heading_path": "星舟内部发布手册 > 预检清单"
+        },
+        {
+          "id": "corpus/ops-handbook/deploy.md#2",
+          "relpath": "corpus/ops-handbook/deploy.md",
+          "index": 2,
+          "content_sha8": "1232e4ea",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 404,
+          "end_byte": 507,
+          "heading_path": "星舟内部发布手册 > 灰度放量"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/incident.md",
+      "sha256": "f32abdb10e12c07f6f7f2eac8219a878374f2db0038ed49aef7853e5c8d58c64",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/incident.md#0",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 0,
+          "content_sha8": "43bb8a25",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 143,
+          "end_byte": 735,
+          "heading_path": "星舟内部事故响应手册 > 事故定义"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#1",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 1,
+          "content_sha8": "d54c4293",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 754,
+          "end_byte": 1311,
+          "heading_path": "星舟内部事故响应手册 > 事故分级"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#2",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 2,
+          "content_sha8": "f5a3f59f",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1333,
+          "end_byte": 1925,
+          "heading_path": "星舟内部事故响应手册 > 指挥与分工"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#3",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 3,
+          "content_sha8": "e9c4d61a",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 1944,
+          "end_byte": 2542,
+          "heading_path": "星舟内部事故响应手册 > 上报时限"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#4",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 4,
+          "content_sha8": "f3149f4c",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2561,
+          "end_byte": 3209,
+          "heading_path": "星舟内部事故响应手册 > 止损优先"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#5",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 5,
+          "content_sha8": "6991991c",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3228,
+          "end_byte": 3824,
+          "heading_path": "星舟内部事故响应手册 > 沟通节奏"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#6",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 6,
+          "content_sha8": "923016a5",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 3843,
+          "end_byte": 4402,
+          "heading_path": "星舟内部事故响应手册 > 恢复确认"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#7",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 7,
+          "content_sha8": "010307b9",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4418,
+          "end_byte": 4981,
+          "heading_path": "星舟内部事故响应手册 > 事件单"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#8",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 8,
+          "content_sha8": "9e5e3012",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5000,
+          "end_byte": 5626,
+          "heading_path": "星舟内部事故响应手册 > 复盘要求"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#9",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 9,
+          "content_sha8": "662afea2",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 5648,
+          "end_byte": 6262,
+          "heading_path": "星舟内部事故响应手册 > 改进项跟踪"
+        },
+        {
+          "id": "corpus/ops-handbook/incident.md#10",
+          "relpath": "corpus/ops-handbook/incident.md",
+          "index": 10,
+          "content_sha8": "25a91f9e",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6281,
+          "end_byte": 6904,
+          "heading_path": "星舟内部事故响应手册 > 应急演练"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/monitoring.md",
+      "sha256": "6e3414d07d0044fb4f4465722b7bdb3d01dd6f8f5c5fe5060295413bc5b11726",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/monitoring.md#0",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 0,
+          "content_sha8": "cb999f83",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 146,
+          "end_byte": 766,
+          "heading_path": "星舟内部监控与告警手册 > 指标采集"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#1",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 1,
+          "content_sha8": "ab3e1e81",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 785,
+          "end_byte": 1404,
+          "heading_path": "星舟内部监控与告警手册 > 告警级别"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#2",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 2,
+          "content_sha8": "1f65a838",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1423,
+          "end_byte": 1997,
+          "heading_path": "星舟内部监控与告警手册 > 响应时限"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#3",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 3,
+          "content_sha8": "1c95d8f7",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2016,
+          "end_byte": 2560,
+          "heading_path": "星舟内部监控与告警手册 > 延迟指标"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#4",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 4,
+          "content_sha8": "ede98f73",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2582,
+          "end_byte": 3148,
+          "heading_path": "星舟内部监控与告警手册 > 错误率指标"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#5",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 5,
+          "content_sha8": "cee469ab",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3170,
+          "end_byte": 3691,
+          "heading_path": "星舟内部监控与告警手册 > 饱和度指标"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#6",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 6,
+          "content_sha8": "4d0b8727",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 3710,
+          "end_byte": 4253,
+          "heading_path": "星舟内部监控与告警手册 > 告警静默"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#7",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 7,
+          "content_sha8": "0c1a6a33",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4272,
+          "end_byte": 4870,
+          "heading_path": "星舟内部监控与告警手册 > 日志保留"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#8",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 8,
+          "content_sha8": "b8376537",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 4892,
+          "end_byte": 5507,
+          "heading_path": "星舟内部监控与告警手册 > 看板与值班"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#9",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 9,
+          "content_sha8": "2eb4ef96",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 5526,
+          "end_byte": 6106,
+          "heading_path": "星舟内部监控与告警手册 > 告警升级"
+        },
+        {
+          "id": "corpus/ops-handbook/monitoring.md#10",
+          "relpath": "corpus/ops-handbook/monitoring.md",
+          "index": 10,
+          "content_sha8": "353cc6f0",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6119,
+          "end_byte": 6719,
+          "heading_path": "星舟内部监控与告警手册 > 拨测"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/network.md",
+      "sha256": "f9c7291f37c2537308b21b9cb594c77f2ac24215b57b3b736dcce875a9456f35",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/network.md#0",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 0,
+          "content_sha8": "103b65a8",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 152,
+          "end_byte": 814,
+          "heading_path": "星舟内部网络与流量治理手册 > 入口网关"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#1",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 1,
+          "content_sha8": "cfa153e3",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 833,
+          "end_byte": 1523,
+          "heading_path": "星舟内部网络与流量治理手册 > 限流策略"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#2",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 2,
+          "content_sha8": "ebdde6ec",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1545,
+          "end_byte": 2221,
+          "heading_path": "星舟内部网络与流量治理手册 > 熔断与降级"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#3",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 3,
+          "content_sha8": "548a53ad",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2240,
+          "end_byte": 2889,
+          "heading_path": "星舟内部网络与流量治理手册 > 超时设置"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#4",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 4,
+          "content_sha8": "90a95b8d",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2908,
+          "end_byte": 3555,
+          "heading_path": "星舟内部网络与流量治理手册 > 流量调度"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#5",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 5,
+          "content_sha8": "9245e9be",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3575,
+          "end_byte": 4231,
+          "heading_path": "星舟内部网络与流量治理手册 > DNS 与域名"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#6",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 6,
+          "content_sha8": "f745ab1f",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4250,
+          "end_byte": 4898,
+          "heading_path": "星舟内部网络与流量治理手册 > 负载均衡"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#7",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 7,
+          "content_sha8": "5de33655",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4923,
+          "end_byte": 5552,
+          "heading_path": "星舟内部网络与流量治理手册 > 专线与跨区域"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#8",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 8,
+          "content_sha8": "673aa815",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5570,
+          "end_byte": 6216,
+          "heading_path": "星舟内部网络与流量治理手册 > DDoS 防护"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#9",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 9,
+          "content_sha8": "b88692a8",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 6235,
+          "end_byte": 6847,
+          "heading_path": "星舟内部网络与流量治理手册 > 网络变更"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#10",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 10,
+          "content_sha8": "dd86315f",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6866,
+          "end_byte": 7444,
+          "heading_path": "星舟内部网络与流量治理手册 > 流量观测"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#11",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 11,
+          "content_sha8": "4c88caae",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 7463,
+          "end_byte": 8121,
+          "heading_path": "星舟内部网络与流量治理手册 > 应急联络"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#12",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 12,
+          "content_sha8": "96c3fb25",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 8146,
+          "end_byte": 8707,
+          "heading_path": "星舟内部网络与流量治理手册 > 网络资产登记"
+        },
+        {
+          "id": "corpus/ops-handbook/network.md#13",
+          "relpath": "corpus/ops-handbook/network.md",
+          "index": 13,
+          "content_sha8": "9c28d08b",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 8732,
+          "end_byte": 9290,
+          "heading_path": "星舟内部网络与流量治理手册 > 网络配置备份"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/oncall.md",
+      "sha256": "5a46b4d692da95b5f3d61aeaa0cb51d241de1247b37dd9d197835c453a744b8f",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/oncall.md#0",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 0,
+          "content_sha8": "49ba6122",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 146,
+          "end_byte": 793,
+          "heading_path": "星舟内部值班与升级手册 > 值班编排"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#1",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 1,
+          "content_sha8": "da3ee069",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 812,
+          "end_byte": 1504,
+          "heading_path": "星舟内部值班与升级手册 > 交接内容"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#2",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 2,
+          "content_sha8": "097b3edb",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1523,
+          "end_byte": 2175,
+          "heading_path": "星舟内部值班与升级手册 > 值班响应"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#3",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 3,
+          "content_sha8": "57df949a",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2194,
+          "end_byte": 2863,
+          "heading_path": "星舟内部值班与升级手册 > 升级路径"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#4",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 4,
+          "content_sha8": "b5390991",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2882,
+          "end_byte": 3539,
+          "heading_path": "星舟内部值班与升级手册 > 值班权限"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#5",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 5,
+          "content_sha8": "0d66313c",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3561,
+          "end_byte": 4195,
+          "heading_path": "星舟内部值班与升级手册 > 请假与换班"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#6",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 6,
+          "content_sha8": "1bc0fe46",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4214,
+          "end_byte": 4903,
+          "heading_path": "星舟内部值班与升级手册 > 夜间值班"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#7",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 7,
+          "content_sha8": "b966aa80",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4925,
+          "end_byte": 5573,
+          "heading_path": "星舟内部值班与升级手册 > 节假日值班"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#8",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 8,
+          "content_sha8": "41b41867",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5592,
+          "end_byte": 6245,
+          "heading_path": "星舟内部值班与升级手册 > 值班记录"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#9",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 9,
+          "content_sha8": "a39b49e4",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 6264,
+          "end_byte": 6892,
+          "heading_path": "星舟内部值班与升级手册 > 新人上岗"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#10",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 10,
+          "content_sha8": "40cde395",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6911,
+          "end_byte": 7574,
+          "heading_path": "星舟内部值班与升级手册 > 值班工具"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#11",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 11,
+          "content_sha8": "de23880b",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 7593,
+          "end_byte": 8226,
+          "heading_path": "星舟内部值班与升级手册 > 预案演练"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#12",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 12,
+          "content_sha8": "975a4c31",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 8245,
+          "end_byte": 8858,
+          "heading_path": "星舟内部值班与升级手册 > 升级考核"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#13",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 13,
+          "content_sha8": "67f50fad",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 8886,
+          "end_byte": 9515,
+          "heading_path": "星舟内部值班与升级手册 > 值班交接检查表"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#14",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 14,
+          "content_sha8": "cec74af8",
+          "start_line": 63,
+          "end_line": 63,
+          "start_byte": 9534,
+          "end_byte": 10163,
+          "heading_path": "星舟内部值班与升级手册 > 值班沟通"
+        },
+        {
+          "id": "corpus/ops-handbook/oncall.md#15",
+          "relpath": "corpus/ops-handbook/oncall.md",
+          "index": 15,
+          "content_sha8": "58a10217",
+          "start_line": 67,
+          "end_line": 67,
+          "start_byte": 10182,
+          "end_byte": 10794,
+          "heading_path": "星舟内部值班与升级手册 > 值班复盘"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/rollback.md",
+      "sha256": "79f043af2af6ce1f83a1653b424965e8dbf4bfb854299cb170d32e8ecf938955",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/rollback.md#0",
+          "relpath": "corpus/ops-handbook/rollback.md",
+          "index": 0,
+          "content_sha8": "98692638",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 107,
+          "end_byte": 254,
+          "heading_path": "星舟内部回滚手册 > 回滚触发条件"
+        },
+        {
+          "id": "corpus/ops-handbook/rollback.md#1",
+          "relpath": "corpus/ops-handbook/rollback.md",
+          "index": 1,
+          "content_sha8": "b42d22bd",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 273,
+          "end_byte": 429,
+          "heading_path": "星舟内部回滚手册 > 回滚步骤"
+        },
+        {
+          "id": "corpus/ops-handbook/rollback.md#2",
+          "relpath": "corpus/ops-handbook/rollback.md",
+          "index": 2,
+          "content_sha8": "9e17e994",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 451,
+          "end_byte": 610,
+          "heading_path": "星舟内部回滚手册 > 数据库迁移"
+        }
+      ]
+    },
+    {
+      "relpath": "corpus/ops-handbook/security.md",
+      "sha256": "d3696b4e5abf3dbc78c9cc40edf4593000b4dc9dd712885564ff4981bc3bf83c",
+      "chunks": [
+        {
+          "id": "corpus/ops-handbook/security.md#0",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 0,
+          "content_sha8": "b2fc5bba",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 143,
+          "end_byte": 842,
+          "heading_path": "星舟内部安全基线手册 > 密钥分级"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#1",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 1,
+          "content_sha8": "2308c098",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 861,
+          "end_byte": 1509,
+          "heading_path": "星舟内部安全基线手册 > 密钥轮换"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#2",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 2,
+          "content_sha8": "ea7a212e",
+          "start_line": 15,
+          "end_line": 15,
+          "start_byte": 1528,
+          "end_byte": 2218,
+          "heading_path": "星舟内部安全基线手册 > 密钥使用"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#3",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 3,
+          "content_sha8": "b7a6e8c5",
+          "start_line": 19,
+          "end_line": 19,
+          "start_byte": 2243,
+          "end_byte": 2924,
+          "heading_path": "星舟内部安全基线手册 > 漏洞修复时限"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#4",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 4,
+          "content_sha8": "219753e9",
+          "start_line": 23,
+          "end_line": 23,
+          "start_byte": 2943,
+          "end_byte": 3601,
+          "heading_path": "星舟内部安全基线手册 > 访问控制"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#5",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 5,
+          "content_sha8": "6e01606f",
+          "start_line": 27,
+          "end_line": 27,
+          "start_byte": 3620,
+          "end_byte": 4244,
+          "heading_path": "星舟内部安全基线手册 > 安全审计"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#6",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 6,
+          "content_sha8": "43492d8e",
+          "start_line": 31,
+          "end_line": 31,
+          "start_byte": 4263,
+          "end_byte": 4905,
+          "heading_path": "星舟内部安全基线手册 > 终端安全"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#7",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 7,
+          "content_sha8": "72fbfce6",
+          "start_line": 35,
+          "end_line": 35,
+          "start_byte": 4927,
+          "end_byte": 5558,
+          "heading_path": "星舟内部安全基线手册 > 供应商管理"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#8",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 8,
+          "content_sha8": "dd2293df",
+          "start_line": 39,
+          "end_line": 39,
+          "start_byte": 5583,
+          "end_byte": 6208,
+          "heading_path": "星舟内部安全基线手册 > 安全事件响应"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#9",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 9,
+          "content_sha8": "9be16d15",
+          "start_line": 43,
+          "end_line": 43,
+          "start_byte": 6227,
+          "end_byte": 6812,
+          "heading_path": "星舟内部安全基线手册 > 密码策略"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#10",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 10,
+          "content_sha8": "8213f4e8",
+          "start_line": 47,
+          "end_line": 47,
+          "start_byte": 6837,
+          "end_byte": 7434,
+          "heading_path": "星舟内部安全基线手册 > 数据分类分级"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#11",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 11,
+          "content_sha8": "e938cccf",
+          "start_line": 51,
+          "end_line": 51,
+          "start_byte": 7453,
+          "end_byte": 8021,
+          "heading_path": "星舟内部安全基线手册 > 安全培训"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#12",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 12,
+          "content_sha8": "00860032",
+          "start_line": 55,
+          "end_line": 55,
+          "start_byte": 8040,
+          "end_byte": 8610,
+          "heading_path": "星舟内部安全基线手册 > 依赖安全"
+        },
+        {
+          "id": "corpus/ops-handbook/security.md#13",
+          "relpath": "corpus/ops-handbook/security.md",
+          "index": 13,
+          "content_sha8": "d66aa487",
+          "start_line": 59,
+          "end_line": 59,
+          "start_byte": 8632,
+          "end_byte": 9226,
+          "heading_path": "星舟内部安全基线手册 > 云平台基线"
+        }
+      ]
+    }
+  ],
+  "chunk_manifest_sha256": "f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c"
+}

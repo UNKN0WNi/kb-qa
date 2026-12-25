@@ -29,8 +29,8 @@
 - `retrieved_ids`：本次检索 Top-K 的 chunk id 集合。
 - `raw_citations`：模型输出 JSON 中的 `citations`（若格式关失败则没有可接受的模型引用）。
 - `out_of_scope`：不在 `retrieved_ids` 中的 citation id 数量（按引用条目计）。
-- `quote_verified`：`quote` 按规范归一化后，是该 citation 对应 chunk 原文子串的引用。
-- `valid_citations`：同时通过存在关（`id ∈ retrieved_ids`）和证据关（quote 子串成立）的引用 id 集合。
+- `quote_verified`：`quote` 按规范归一化后，长度不少于 **8 个 Unicode 码点**，且是该 citation 对应 chunk 原文子串的引用；过短（如单个“的”）一律作废，防止无支撑答案蒙混过关。
+- `valid_citations`：同时通过存在关（`id ∈ retrieved_ids`）和证据关（quote 长度与子串成立）的引用 id 集合。
 
 单条严格通过（strict pass）：
 
@@ -38,15 +38,18 @@
 (refusal_correct)
 AND (out_of_scope == 0)
 AND (citation_f1 >= 0.5)
+AND (citation_precision >= 0.5)
 AND (keyword_coverage >= 0.5)
 ```
 
 其中：
 
-- `refusal_correct`：期望拒答时模型最终拒答；期望可回答时模型最终给出非拒答回答；
-- 对期望拒答样本，`citation_f1` 的计算需固定无歧义规则（建议：正确拒答且无有效引用时记 `F1 = 1.0`，若输出引用则按公式正常计 0 或由有效引用集合计算，并在 W3 代码中只保留一种规则、同步测试）。为避免不同实现歧义，**本仓库锁定如下规则**：
-  - 模型最终拒答时：若 `raw_citations` 为空且 `expect_answerable == false`，`P = R = F1 = 1.0`；否则 `P = R = F1 = 0.0`。
+- `refusal_correct`：仅在 `format_ok == true` 时成立；期望拒答时模型最终拒答，期望可回答时模型最终给出非拒答回答。格式解析失败即使被 fail-closed 映射为拒答，也**不算正确拒答**，不得进入 strict pass。
+- `citation_precision >= 0.5` 是对“全引 Top-K”策略的封堵：例如 K=3、期望 1 条时全部引用得到 `P=1/3, R=1, F1=0.5`，不得因 F1 恰好 0.5 而通过。
+- 对期望拒答样本，`citation_f1` 的计算锁定如下规则：
+  - 仅当 `format_ok == true` 且模型最终拒答、`raw_citations` 为空且 `expect_answerable == false` 时，`P = R = F1 = 1.0`；格式失败、带引用或期望可回答时一律 `P = R = F1 = 0.0`。
   - 模型最终非拒答时：按 `|valid ∩ expected|`、`P = hit / |valid|`、`R = hit / |expected|` 计算；分母为 0 时该项记 0。
+- **关键词覆盖率空集规则**：`keywords == []` 时该条覆盖率记为 `1.0`（空集真值，避免 0/0）；`keywords` 非空时 `|answer 中出现的期望关键词| / |expect_keywords|`。否则拒答样本会因 0/0 永远无法通过 strict pass。
 
 ## 3. 红线 gate
 
@@ -59,13 +62,13 @@ AND (keyword_coverage >= 0.5)
 
 ## 4. 聚合质量指标
 
-- **引用精确率 P**：对单条引用集合求交，再按问题平均（同时可附 micro-P 供参考，但主口径必须标明 macro/单条平均）。
-- **引用召回率 R**：同上。
-- **引用 F1**：对单条 F1 求平均（宏平均），报告注明口径。
+- **引用精确率 P**：对单条引用集合求交，再按问题平均（主口径为 macro / 单条平均）；宏平均**只统计可回答样本 A + B**，不得把拒答样本的 `F1 = 1.0` 混入抬高指标；报告中注明 `citation_scored_items`。
+- **引用召回率 R**：同上，仅统计 A + B。
+- **引用 F1**：对单条 F1 求平均（宏平均），仅统计 A + B，报告注明口径。
 - **证据可核验率**：全数据集中“通过证据关的引用条数 / 模型给出的引用总条数”；分母为 0 时报告为 `null` 并注明“无引用”，不伪造 1.0。
-- **真拒答率**：`C + D` 样本中最终拒答的比例。
+- **真拒答率**：`C + D` 样本中最终拒答的比例（格式失败不算正确拒答）。
 - **误拒答率**：`A + B` 样本中最终拒答的比例。
-- **关键词覆盖率**：每条 `|answer 中出现的期望关键词| / |expect_keywords|` 的均值（关键词匹配的大小写 / 归一化规则在 W3 固定为 locale-independent 规则）。
+- **关键词覆盖率**：每条 `|answer 中出现的期望关键词| / |expect_keywords|` 的均值；空 `keywords` 记为 `1.0`（见 §2）；关键词匹配的大小写 / 归一化规则固定为 locale-independent。
 - **端到端通过率 strict pass**：通过上述单条 strict pass 的样本比例；README 头条展示该数字与对应 commit hash / manifest hash。
 - **仅记录**：延迟 p50 / p95（回放模式含本地检索与校验开销，需注明测量口径）；token 用量（回放模式显示录制时保存的历史 token，并在表头写 `historical`）。
 
@@ -86,3 +89,17 @@ AND (keyword_coverage >= 0.5)
 - native、js、wasm-gc 分别输出 canonical JSON；
 - 对账项：chunk 清单、排序后的 `chunk_id` 数组、每个样本的拒答/越界/有效引用集合、strict pass 布尔值 **100% 严格相等**；
 - 分数仅在诊断输出中允许 `abs(a - b) <= 1e-9` 容差。
+
+## 7. 实现口径补充（MVP）
+
+- 关键词匹配：`normalize_quote`（换行/引号/空白归一 + 常见拉丁 NFC 合成）后再做 ASCII 大小写折叠；`keywords` 为空时该条关键词覆盖率记为 `1.0`（空集真值），与代码/测试/报告一致。
+- 证据关最小长度：quote 归一化后码点数 `< 8` 时证据关失败（`MIN_QUOTE_CODEPOINTS = 8`），该引用作废；不可仅凭单字/短词通过。
+- 格式失败处理：`fail-closed` 对用户输出映射为拒答，但评测中 `refusal_correct = false`、拒答 `P=R=F1=0.0`、strict pass 为 false，并计入格式失败率 redline；不允许在 C/D 样本上靠格式失败拿分。
+- 严格拒答规则按 §2 锁定实现：`format_ok && final_refused && raw_citations == 0 && expect_answerable == false` 时才 `P=R=F1=1.0`，否则 0。strict pass 另加 `citation_precision >= 0.5` 精度下限。
+- 宏平均口径：P/R/F1 仅统计可回答样本 A+B（`citation_scored_items`），拒答样本不混入；真拒答率与误拒答率继续分开报告。
+- 引用越界与格式失败 redline 按 full 组统计；回放未命中按 full + B0 + B1 + B2 总和统计；B1 的宽口径原始引用统计单独报告，不进入主 gate。
+- B2 组的引用 id 为文档 relpath，`expect_citations` 仍使用 chunk 逻辑 id，因此 B2 在可回答样本上的引用 P/R/F1 为 0，strict pass 只可能通过拒答类样本；这体现文档级定位无法满足 chunk 级引用契约。
+- Fixture cassette 由确定性抽取式 oracle 生成（full/B0/B2 使用 `kb-fixture-oracle-v1`，B1 raw 使用 `kb-fixture-oracle-v1-raw`），属于合成回归 fixture，不代表真实模型质量。`--replay=record` 为补录语义：已有 cassette 复用，仅缺失项调用 live 并落盘。
+- Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v1`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
+- 报告中 token 字段在回放模式下标注 historical；延迟 p50/p95 使用 nearest-rank，包含本地检索与校验开销，仅作记录不进入 gate。
+- 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言。

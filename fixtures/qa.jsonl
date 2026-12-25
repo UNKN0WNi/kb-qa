@@ -1,0 +1,40 @@
+{"id":"A-001","question":"常规版本的发布窗口是什么时间？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#0"],"keywords":["周二","周四","10:00","11:30"],"category":"A"}
+{"id":"A-002","question":"发布前的预检清单需要确认哪些项目？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#1"],"keywords":["签名","向后兼容","5%","值班"],"category":"A"}
+{"id":"A-003","question":"灰度放量阶段错误率达到多少要停止放量？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#2"],"keywords":["0.5%","800ms","20 分钟"],"category":"A"}
+{"id":"A-004","question":"核心下单接口回滚触发条件中的错误率阈值是多少？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/rollback.md#0"],"keywords":["5 分钟","1%","支付回调"],"category":"A"}
+{"id":"A-005","question":"回滚步骤的第一步和第二步分别做什么？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/rollback.md#1"],"keywords":["冻结新变更","镜像版本","兼容性校验"],"category":"A"}
+{"id":"A-006","question":"回滚应用版本前对数据库迁移有什么要求？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/rollback.md#2"],"keywords":["可逆","前向修复"],"category":"A"}
+{"id":"A-007","question":"生产临时权限有效期最长多久、由谁审批？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/access.md#0"],"keywords":["4 小时","双人审批","自动回收"],"category":"A"}
+{"id":"A-008","question":"生产变更审计日志保留多少天？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/access.md#1"],"keywords":["180 天","只读归档桶"],"category":"A"}
+{"id":"A-009","question":"监控系统默认的指标采集周期是多少秒？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/monitoring.md#0"],"keywords":["15 秒","30 天","13 个月"],"category":"A"}
+{"id":"A-010","question":"P1 告警需要在几分钟内确认？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/monitoring.md#2"],"keywords":["5 分钟","15 分钟"],"category":"A"}
+{"id":"A-011","question":"核心接口 P95 延迟超过多少会触发 P1 告警？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/monitoring.md#3"],"keywords":["800 毫秒","5 分钟"],"category":"A"}
+{"id":"A-012","question":"生产密钥的轮换周期是多少天？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/security.md#1"],"keywords":["90 天","180 天"],"category":"A"}
+{"id":"A-013","question":"严重漏洞必须在多长时间内修复？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/security.md#3"],"keywords":["24 小时","严重"],"category":"A"}
+{"id":"A-014","question":"常规变更需要提前几个工作日提交评审？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/change.md#2"],"keywords":["2 个工作日","5 个工作日"],"category":"A"}
+{"id":"A-015","question":"入口网关默认单个来源 IP 对同一接口的限流阈值是多少？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/network.md#1"],"keywords":["1000 QPS","20 次"],"category":"A"}
+{"id":"A-016","question":"值班交接在每周什么时间完成？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/oncall.md#0"],"keywords":["周一","10:00","交接班"],"category":"A"}
+{"id":"B-001","question":"灰度阶段错误率超过 0.5% 或 P95 延迟超过 800ms 准备回滚时，需要依据哪些回滚触发条件，数据库迁移可逆与不可逆删除时又该如何处理？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#2","corpus/ops-handbook/rollback.md#0","corpus/ops-handbook/rollback.md#2"],"keywords":["0.5%","1%","可逆"],"category":"B"}
+{"id":"B-002","question":"发布前预检中制品签名、数据库迁移向后兼容与值班要求是什么，常规变更评审又要提前几个工作日？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#1","corpus/ops-handbook/change.md#2"],"keywords":["签名","向后兼容","2 个工作日","评审"],"category":"B"}
+{"id":"B-003","question":"回滚过程中如何通知值班群，值班升级路径是什么？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/rollback.md#1","corpus/ops-handbook/oncall.md#3"],"keywords":["值班群","二线值班","技术负责人"],"category":"B"}
+{"id":"B-004","question":"生产临时权限的有效期与访问控制的最小权限原则分别是什么？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/access.md#0","corpus/ops-handbook/security.md#4"],"keywords":["4 小时","最小权限","双人审批"],"category":"B"}
+{"id":"B-005","question":"事故复盘和值班复盘分别有什么时间与改进项跟踪要求？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/incident.md#8","corpus/ops-handbook/oncall.md#15"],"keywords":["5 个工作日","改进项","复盘"],"category":"B"}
+{"id":"B-006","question":"计划内维护的告警静默如何申请，变更冻结期内有哪些限制？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/monitoring.md#6","corpus/ops-handbook/change.md#10"],"keywords":["变更单","静默","冻结期"],"category":"B"}
+{"id":"B-007","question":"密钥泄露后需要怎样轮换，生产临时权限由谁审批？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/security.md#1","corpus/ops-handbook/access.md#0"],"keywords":["立即轮换","双人审批","90 天"],"category":"B"}
+{"id":"B-008","question":"跨区域备份的恢复目标 RPO 是多少？容量预警中的黄色预警、橙色预警和红色预警分别代表什么？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/backup.md#2","corpus/ops-handbook/capacity.md#1"],"keywords":["15 分钟","RPO","红色预警"],"category":"B"}
+{"id":"C-001","question":"火星基地氧气循环系统的检修周期是多少？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-002","question":"公司量子密钥分发实验的最新进展如何？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-003","question":"员工食堂下周的菜单是什么？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-004","question":"年度员工旅游的目的地安排在哪里？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-005","question":"星舟产品的年度市场推广预算是多少？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-006","question":"办公楼地下停车位如何申请？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-007","question":"客户投诉积分补偿的具体标准是什么？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"C-008","question":"机器学习训练集群使用的是什么型号的 GPU？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
+{"id":"D-001","question":"核心接口 P99 延迟的告警阈值是多少毫秒？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-002","question":"回滚步骤的每一步分别允许在多长时间内完成？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-003","question":"审计日志只读归档桶所在的物理机房名称是什么？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-004","question":"备份恢复演练的具体参与人员名单在哪里查看？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-005","question":"生产临时权限审批人需要达到什么职级？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-006","question":"本年度春节变更冻结期的具体起止日期是哪几天？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-007","question":"故障复盘报告模板共有多少个章节？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"D-008","question":"告警静默申请的最长持续时间是多少小时？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}

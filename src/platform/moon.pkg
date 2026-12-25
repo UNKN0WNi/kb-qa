@@ -1,0 +1,16 @@
+// Small target abstraction: filesystem + live HTTP exist only on native.
+// Non-native builds keep the same async API but fail explicitly when I/O is requested.
+import {
+  "moonbitlang/core/json",
+}
+
+#cfg(target = "native")
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+}
+
+#cfg(not(target = "native"))
+import {
+  "moonbitlang/core/async",
+}

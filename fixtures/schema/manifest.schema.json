@@ -33,12 +33,38 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "content_sha8", "start_line", "end_line"],
+              "required": [
+                "id",
+                "relpath",
+                "index",
+                "content_sha8",
+                "start_line",
+                "end_line",
+                "start_byte",
+                "end_byte",
+                "heading_path"
+              ],
               "properties": {
                 "id": { "type": "string", "pattern": "^.+#[0-9]+$" },
+                "relpath": { "type": "string", "minLength": 1 },
+                "index": { "type": "integer", "minimum": 0 },
                 "content_sha8": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
                 "start_line": { "type": "integer", "minimum": 1 },
-                "end_line": { "type": "integer", "minimum": 1 }
+                "end_line": { "type": "integer", "minimum": 1 },
+                "start_byte": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Start offset in normalized UTF-8 text; half-open [start_byte,end_byte)."
+                },
+                "end_byte": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "End offset (exclusive) in normalized UTF-8 text; half-open [start_byte,end_byte)."
+                },
+                "heading_path": {
+                  "type": "string",
+                  "description": "Heading breadcrumb joined by ' > ', or empty when no heading applies."
+                }
               }
             }
           }

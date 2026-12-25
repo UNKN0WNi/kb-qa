@@ -1,1 +1,15 @@
 // Redline gates, metric formulas, manifest drift checks, and baseline ablations.
+import {
+  "unkn0wni/kb-qa/src/chunk",
+  "unkn0wni/kb-qa/src/ingest",
+  "unkn0wni/kb-qa/src/index",
+  "unkn0wni/kb-qa/src/prompt",
+  "unkn0wni/kb-qa/src/llm",
+  "unkn0wni/kb-qa/src/verify",
+  "unkn0wni/kb-qa/src/sha256",
+  "unkn0wni/kb-qa/src/textcmp",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "unkn0wni/kb-qa/src/platform",
+}

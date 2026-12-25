@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "灰度阶段错误率超过 0.5% 或 P95 延迟超过 800ms 准备回滚时，需要依据哪些回滚触发条件，数据库迁移可逆与不可逆删除时又该如何处理？",
+    "retrieval_fingerprint": "corpus/ops-handbook/change.md#7:d567dec4\ncorpus/ops-handbook/rollback.md#2:9e17e994\ncorpus/ops-handbook/deploy.md#2:1232e4ea\ncorpus/ops-handbook/rollback.md#0:98692638"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：首批灰度观察 20 分钟。错误率高于 0.5% 或 P95 延迟超过 800ms 时立即停止放量。；出现以下任一情况必须回滚：核心下单接口 5 分钟错误率超过 1%、支付回调大面积超时、数据一致性校验失败。；回滚应用版本前必须先确认数据库迁移可逆。若迁移已执行不可逆删除操作，禁止直接回退应用，应启用前向修复预案。（要点：0.5%、1%、可逆）\",\"citations\":[{\"id\":\"corpus/ops-handbook/deploy.md#2\",\"quote\":\"首批灰度观察 20 分钟。错误率高于 0.5% 或 P95 延迟超过 800ms 时立即停止放量。\"},{\"id\":\"corpus/ops-handbook/rollback.md#0\",\"quote\":\"出现以下任一情况必须回滚：核心下单接口 5 分钟错误率超过 1%、支付回调大面积超时、数据一致性校验失败。\"},{\"id\":\"corpus/ops-handbook/rollback.md#2\",\"quote\":\"回滚应用版本前必须先确认数据库迁移可逆。若迁移已执行不可逆删除操作，禁止直接回退应用，应启用前向修复预案。\"}]}","input_tokens":345,
+    "output_tokens": 144,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

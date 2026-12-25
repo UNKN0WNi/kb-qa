@@ -12,10 +12,17 @@ Third-party notices
 This repository's core application code is original MoonBit code and does not
 reuse the kernels of moonread, content-kit, or veil.
 
-Planned retrieval adapter dependency (pending W0 verification and version pin):
-- MoonRetrieve (https://github.com/niuniu513-ask/MoonRetrieve)
-  License: Apache-2.0
+Current dependency status:
+- The module `unkn0wni/kb-qa` has no third-party package dependencies.
+- MoonBit toolchain and core standard library are external build/test tooling.
+- MoonRetrieve (Apache-2.0, supports native/js/wasm-gc) was evaluated and its
+  license verified, but it is NOT bundled or imported; the W0 fallback
+  implements a minimal deterministic BM25 in `src/index/`.
+- reqbest (Apache-2.0, 0.6.0) license was verified, but it is NOT bundled or
+  imported; native live/record HTTP uses MoonBit core `async/http` behind
+  `src/platform`.
 
-Planned native/JS HTTP adapter dependency (license check required in W0):
-- reqbest (https://github.com/oboard/reqbest)
-  License: to be verified during W0 before integration and version pinning.
+The self-authored fixtures corpus (`fixtures/corpus/ops-handbook/`) and its
+deterministic oracle cassette fixtures are released under Apache-2.0 with this
+repository. Fixture cassettes are synthetic replay fixtures, not recordings
+from a commercial LLM.

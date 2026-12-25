@@ -1,4 +1,4 @@
 {"id":"SMOKE-A-001","question":"常规版本的发布窗口是什么时间？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#0"],"keywords":["周二","周四","10:00"],"category":"A"}
-{"id":"SMOKE-B-001","question":"灰度指标异常准备回滚时，需要先检查哪项数据库条件？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#2","corpus/ops-handbook/rollback.md#2"],"keywords":["0.5%","向后兼容","可逆"],"category":"B"}
+{"id":"SMOKE-B-001","question":"灰度指标异常准备回滚时，需要先检查哪项数据库条件？","expect_answerable":true,"expect_citations":["corpus/ops-handbook/deploy.md#2","corpus/ops-handbook/rollback.md#2"],"keywords":["0.5%","800ms","可逆"],"category":"B"}
 {"id":"SMOKE-C-001","question":"火星基地氧气循环系统的检修周期是多少？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"C"}
-{"id":"SMOKE-D-001","question":"发布窗口内能否顺带把临时权限延长到 24 小时？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}
+{"id":"SMOKE-D-001","question":"发布窗口内临时权限审批人的联系电话是多少？","expect_answerable":false,"expect_citations":[],"keywords":[],"category":"D"}

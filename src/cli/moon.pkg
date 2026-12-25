@@ -6,4 +6,7 @@ import {
   "unkn0wni/kb-qa/src/llm",
   "unkn0wni/kb-qa/src/prompt",
   "unkn0wni/kb-qa/src/verify",
+  "unkn0wni/kb-qa/src/platform",
+  "unkn0wni/kb-qa/src/sha256",
+  "unkn0wni/kb-qa/src/textcmp",
 }

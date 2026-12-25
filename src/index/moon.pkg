@@ -1,1 +1,5 @@
-// Thin, replaceable retrieval adapter contract (MoonRetrieve planned after W0).
+// Thin, replaceable retrieval adapter (minimal deterministic BM25 fallback).
+import {
+  "unkn0wni/kb-qa/src/chunk",
+  "unkn0wni/kb-qa/src/textcmp",
+}

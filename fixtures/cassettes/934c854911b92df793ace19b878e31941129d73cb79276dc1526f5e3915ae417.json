@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "常规版本的发布窗口是什么时间？",
+    "retrieval_fingerprint": "corpus/ops-handbook/deploy.md:2809ddc4\ncorpus/ops-handbook/change.md:66addc73\ncorpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/monitoring.md:6e3414d0"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：常规版本只允许在每周二、周四的 10:00–11:30（UTC+8）发布。冻结期内禁止非紧急变更。（要点：周二、周四、10:00、11:30）\",\"citations\":[{\"id\":\"corpus/ops-handbook/deploy.md\",\"quote\":\"常规版本只允许在每周二、周四的 10:00–11:30（UTC+8）发布。冻结期内禁止非紧急变更。\"}]}","input_tokens":2521,
+    "output_tokens": 64,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

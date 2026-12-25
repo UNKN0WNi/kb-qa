@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "生产临时权限的有效期与访问控制的最小权限原则分别是什么？",
+    "retrieval_fingerprint": "corpus/ops-handbook/security.md:d3696b4e\ncorpus/ops-handbook/data.md:1d0752cb\ncorpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/monitoring.md:6e3414d0"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：平台级密钥每 90 天轮换一次，由密钥管理服务自动完成并保留历史密钥用于解密旧数据。应用级密钥每 180 天轮换一次，轮换前由应用负责人确认调用方已完成新密钥的分发。个人级密钥每 365 天更换一次，员工离职或角色变化时立即吊销。发生疑似泄露、密钥出现在公开仓库或日志中时，不论是否到达轮换周期都必须立即轮换，并在安全事件单中记录影响范围。轮换失败会在管理后台触发告警，由安全组与对应负责人共同处理。任何应用不得在本地缓存超过 24 小时未加密保存的密钥。（要点：4 小时、最小权限、双人审批）\",\"citations\":[{\"id\":\"corpus/ops-handbook/security.md\",\"quote\":\"平台级密钥每 90 天轮换一次，由密钥管理服务自动完成并保留历史密钥用于解密旧数据。应用级密钥每 180 天轮换一次，轮换前由应用负责人确认调用方已完成新密钥的分发。个人级密钥每 365 天更换一次，员工离职或角色变化时立即吊销。发生疑似泄露、密钥出现在公开仓库或日志中时，不论是否到达轮换周期都必须立即轮换，并在安全事件单中记录影响范围。轮换失败会在管理后台触发告警，由安全组与对应负责人共同处理。任何应用不得在本地缓存超过 24 小时未加密保存的密钥。\"}]}","input_tokens":3555,
+    "output_tokens": 154,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

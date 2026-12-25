@@ -29,11 +29,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate fixture contracts
-        run: python tools/validate_fixtures.py
+      - name: Validate fixture contracts (full 40-item plan + manifest)
+        run: python tools/validate_fixtures.py --strict-plan
 
       - name: Validate shell scripts
-        run: bash -n scripts/demo.sh scripts/ci.sh
+        run: |
+          bash -n scripts/demo.sh
+          bash -n scripts/ci.sh
 
       - name: Verify Apache-2.0 license header body
         run: |
@@ -41,7 +43,7 @@ jobs:
           grep -q "Version 2.0" LICENSE
 
   moonbit:
-    name: moon check (${{ matrix.target }})
+    name: moon check / test (${{ matrix.target }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -57,29 +59,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld
 
-      - name: Install MoonBit
+      - name: Install MoonBit (pinned .moonbit-version)
         shell: bash
         run: |
-          MOONBIT_INSTALL_VERSION="latest" \
-            bash -c 'curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash'
+          VERSION="$(cat .moonbit-version)"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$VERSION"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
-      - name: Record toolchain and update registry
+      - name: Verify pinned toolchain
         shell: bash
         run: |
-          moon --version
-          moon update
+          moon version --all
+          test "$(moonc --version | awk '{print $2}' | sed 's/^v//')" = "$(cat .moonbit-version)"
 
       - name: Moon check
         run: moon check --target ${{ matrix.target }} --deny-warn
 
-      - name: Unit tests (native)
-        if: matrix.target == 'native'
-        run: moon test --target native
+      - name: Unit tests
+        run: moon test --target ${{ matrix.target }}
 
-      - name: Unit tests (js)
-        if: matrix.target == 'js'
-        run: moon test --target js
+      - name: Offline strict replay regression (native)
+        if: matrix.target == 'native'
+        run: |
+          moon run --target native cmd/kb -- verify-cassette --check-retrieval
+          moon run --target native cmd/kb -- replay
+          moon run --target native cmd/kb -- eval
 
       - name: CLI smoke run (js)
         if: matrix.target == 'js'

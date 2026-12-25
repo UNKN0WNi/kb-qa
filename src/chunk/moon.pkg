@@ -1,1 +1,6 @@
 // Self-owned chunking metadata and stable logical chunk identities.
+import {
+  "unkn0wni/kb-qa/src/ingest",
+  "unkn0wni/kb-qa/src/sha256",
+  "moonbitlang/core/encoding/utf8",
+}

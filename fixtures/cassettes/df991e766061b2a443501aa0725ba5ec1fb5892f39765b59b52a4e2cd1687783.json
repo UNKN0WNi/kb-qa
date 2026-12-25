@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "火星基地氧气循环系统的检修周期是多少？",
+    "retrieval_fingerprint": "corpus/ops-handbook/data.md#16:26dbaa6e\ncorpus/ops-handbook/monitoring.md#0:cb999f83\ncorpus/ops-handbook/security.md#9:9be16d15\ncorpus/ops-handbook/network.md#9:b88692a8"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":461,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

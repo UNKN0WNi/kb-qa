@@ -21,17 +21,38 @@ pub fn redlines_pass(status : RedlineStatus) -> Bool {
 
 ///|
 /// Headline single-item pass predicate:
-/// refusal_correct AND no out-of-scope AND F1 >= 0.5 AND keyword coverage >= 0.5.
+/// refusal_correct AND no out-of-scope AND F1 >= 0.5 AND precision >= 0.5
+/// AND keyword coverage >= 0.5. The precision floor blocks the "cite every
+/// Top-K chunk" strategy when K=3 (1 expected + 2 spurious gives P=1/3, F1=0.5).
 pub fn strict_pass(
   refusal_correct : Bool,
   out_of_scope_citations : Int,
   citation_f1 : Double,
+  citation_precision : Double,
   keyword_coverage : Double,
 ) -> Bool {
   refusal_correct &&
   out_of_scope_citations == 0 &&
   citation_f1 >= 0.5 &&
+  citation_precision >= 0.5 &&
   keyword_coverage >= 0.5
+}
+
+///|
+/// Locked refusal scoring rule: P=R=F1=1.0 only for a well-formed, final refusal
+/// with no raw citations on an expected-refusal item. Format failures never earn
+/// refusal credit.
+pub fn locked_refusal_scores(
+  format_ok : Bool,
+  final_refused : Bool,
+  raw_citation_count : Int,
+  expect_answerable : Bool,
+) -> (Double, Double, Double) {
+  if format_ok && final_refused && raw_citation_count == 0 && !expect_answerable {
+    (1.0, 1.0, 1.0)
+  } else {
+    (0.0, 0.0, 0.0)
+  }
 }
 
 ///|
@@ -67,10 +88,21 @@ test "format failure redline uses inclusive 5 percent boundary" {
 }
 
 ///|
-test "strict pass requires all four predicates" {
-  assert_true(strict_pass(true, 0, 0.5, 0.5))
-  assert_eq(strict_pass(false, 0, 1.0, 1.0), false)
-  assert_eq(strict_pass(true, 1, 1.0, 1.0), false)
-  assert_eq(strict_pass(true, 0, 0.49, 1.0), false)
-  assert_eq(strict_pass(true, 0, 1.0, 0.49), false)
+test "strict pass requires all predicates including precision floor" {
+  assert_true(strict_pass(true, 0, 0.5, 0.5, 0.5))
+  assert_eq(strict_pass(false, 0, 1.0, 1.0, 1.0), false)
+  assert_eq(strict_pass(true, 1, 1.0, 1.0, 1.0), false)
+  assert_eq(strict_pass(true, 0, 0.49, 1.0, 1.0), false)
+  assert_eq(strict_pass(true, 0, 1.0, 0.49, 1.0), false)
+  assert_eq(strict_pass(true, 0, 1.0, 1.0, 0.49), false)
+  // "cite every Top-K chunk" with K=3: P=1/3, R=1, F1=0.5 must not pass.
+  assert_eq(strict_pass(true, 0, 0.5, 0.3333333333, 1.0), false)
+}
+
+///|
+test "locked refusal scoring rejects format failures" {
+  assert_eq(locked_refusal_scores(true, true, 0, false), (1.0, 1.0, 1.0))
+  assert_eq(locked_refusal_scores(false, true, 0, false), (0.0, 0.0, 0.0))
+  assert_eq(locked_refusal_scores(true, true, 1, false), (0.0, 0.0, 0.0))
+  assert_eq(locked_refusal_scores(true, true, 0, true), (0.0, 0.0, 0.0))
 }

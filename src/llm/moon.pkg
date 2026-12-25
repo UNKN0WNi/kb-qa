@@ -1,1 +1,8 @@
 // Provider abstraction: live, record, replay-strict, replay-record. Never silently fall back to live.
+import {
+  "unkn0wni/kb-qa/src/sha256",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "unkn0wni/kb-qa/src/platform",
+}

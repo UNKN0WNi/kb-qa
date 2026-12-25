@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "发布前预检中制品签名、数据库迁移向后兼容与值班要求是什么，常规变更评审又要提前几个工作日？",
+    "retrieval_fingerprint": "corpus/ops-handbook/deploy.md#1:1b430dbb\ncorpus/ops-handbook/change.md#7:d567dec4\ncorpus/ops-handbook/change.md#2:a6ec6400\ncorpus/ops-handbook/oncall.md#7:b966aa80"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：发布前必须确认：制品签名通过、数据库迁移向后兼容、灰度批次为 5%、值班人在线。；常规变更必须至少提前 2 个工作日提交评审，评审通过后才能进入发布窗口。涉及核心下单、支付、数据库主结构与网络入口的高风险变更需要提前 5 个工作日提交，并安排至少两名评审人。评审人由系统负责人、运维负责人与安全负责人按变更类型共同确定。评审重点包括风险识别、回滚可行性、验证方案与依赖系统的协调安排。紧急变更可以不经过提前评审，但必须由值班负责人和技术负责人口头批准，并在变更开始前记录在紧急变更登记表。任何评审人缺席时不得由提交人代签。（要点：签名、向后兼容、2 个工作日、评审）\",\"citations\":[{\"id\":\"corpus/ops-handbook/deploy.md#1\",\"quote\":\"发布前必须确认：制品签名通过、数据库迁移向后兼容、灰度批次为 5%、值班人在线。\"},{\"id\":\"corpus/ops-handbook/change.md#2\",\"quote\":\"常规变更必须至少提前 2 个工作日提交评审，评审通过后才能进入发布窗口。涉及核心下单、支付、数据库主结构与网络入口的高风险变更需要提前 5 个工作日提交，并安排至少两名评审人。评审人由系统负责人、运维负责人与安全负责人按变更类型共同确定。评审重点包括风险识别、回滚可行性、验证方案与依赖系统的协调安排。紧急变更可以不经过提前评审，但必须由值班负责人和技术负责人口头批准，并在变更开始前记录在紧急变更登记表。任何评审人缺席时不得由提交人代签。\"}]}","input_tokens":419,
+    "output_tokens": 184,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

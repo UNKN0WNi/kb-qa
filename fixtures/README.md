@@ -2,20 +2,23 @@
 
 本目录保存随仓库版本管理的离线评测输入。禁止放入私有文档、API key 或用户隐私数据。
 
-## 当前文件（骨架冒烟样例）
+## 当前文件（完整离线评测集）
 
-- `corpus/ops-handbook/`：虚构运维手册的 3 篇最小样例，用来打通 W0–W1 分块与行号定位，不是正式 8–12 篇语料。
-- `qa.smoke.jsonl`：4 条覆盖 A/B/C/D 类别的冒烟问题样例，字段与正式 40 条一致。
-- `schema/qa.schema.json`：单条 QA 的 JSON Schema。
-- `schema/manifest.schema.json`：`manifest.json` 的 JSON Schema（W1 生成正式文件时必须通过）。
-- `cassettes/`：后续录制的 LLM 响应，按规范化请求哈希命名；此处不放伪造的“已验证回放结果”。
+- `corpus/ops-handbook/`：12 篇自写虚构运维手册（约 3 万字，Apache-2.0），封闭虚构领域，无版权问题；覆盖发布、回滚、权限、监控、事故、备份、安全、变更、网络、值班、数据治理与容量规划。
+- `qa.jsonl`：40 条正式评测问题，A/B/C/D = 16/8/8/8；字段与 `schema/qa.schema.json` 一致。`qa.smoke.jsonl` 保留为 4 条冒烟样例。
+- `manifest.json`：由 `kb ingest fixtures/corpus --out fixtures/manifest.json --prefix corpus` 生成，包含 `chunking_version`、每文件 `sha256`、chunk 元数据（`id`、`relpath`、`index`、`content_sha8`、`start_line`、`end_line`、`start_byte`、`end_byte`、`heading_path` 九个字段）与 `chunk_manifest_sha256`，必须通过 `schema/manifest.schema.json`；`validate_fixtures.py` 会重算文件 SHA-256、chunk 字节切片哈希与清单哈希。
+- `schema/qa.schema.json`、`schema/manifest.schema.json`：JSON Schema 契约。
+- `cassettes/`：160 个离线回放 cassette（full 40、B0 40、B2 40、B1 raw 40），由 `tools/fixturegen` 的确定性抽取式 oracle 生成（当前 prompt 版本 `cite-json-v2`、模板版本 `user-cite-template-v1`、`top_k=4`）；详见 `cassettes/README.md`。
 
-## 正式评测集（W3 补齐）
+## 维护红线
 
-正式文件为：
+正式评测前 `kb eval` 必须先检查 manifest 漂移；不一致时报错并列出差异清单，不自动重写 manifest 继续跑分。更新 manifest 与 cassette 必须显式重建并进入 git diff：
 
-- `qa.jsonl`：40 条，A/B/C/D = 16/8/8/8；
-- `manifest.json`：`chunking_version`、每文件 `sha256`、来源、chunk 清单哈希及 chunk 元数据；
-- 完整自写运维手册 Markdown（8–12 篇，约 3–5 万字），许可为 Apache-2.0。
+```bash
+moon run --target native cmd/kb -- ingest fixtures/corpus --out fixtures/manifest.json --prefix corpus
+moon run --target native tools/fixturegen
+moon run --target native cmd/kb -- verify-cassette --check-retrieval
+python tools/validate_fixtures.py --strict-plan
+```
 
-**红线**：正式评测前 `kb eval` 必须检查 manifest 漂移；不一致时报错并列出差异清单，不自动重写 manifest 继续跑分。更新 manifest 必须是开发者显式执行的重录/重建动作并进入 git diff。
+cassette 只是历史/合成输出证据，不能代替引用校验；回放内容仍要过四道校验。真实模型演示或录制通过 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 执行 `--replay=record` 或 `--replay=live`。

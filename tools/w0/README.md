@@ -1,22 +1,15 @@
-# W0 依赖验证（go / no-go 闸门，尚未执行）
+# W0 依赖验证（操作记录与回退结论）
 
-> 骨架初始化不代表 W0 已完成。以下三个探针在接入具体依赖版本时实现，验证输出贴到对应 GitHub issue 后再勾掉。
+> 骨架初始化不代表 W0 已完成；当前实现按开发计划 §0 的回退路线交付，未伪造外部依赖 W0 通过证据。
 
-## 1. reqbest HTTPS 探针
+## 当前结论
 
-- 目标：native 后端经 reqbest 发出一次真实 HTTPS GET 请求，收到 HTTP 200 且正文包含 `hello`（或探针服务固定 echo）。
-- 同步动作：核实 reqbest 仓库 LICENSE 原文与版本，确认可接受后填入 `README.md` 依赖许可证表与 `NOTICE`。
-- 计划脚本名：`probe_reqbest.mbt`（或独立临时包运行后移除，避免锁死未验证依赖）。
+- **reqbest 探针：未执行（未引入依赖）**。live / record 的 HTTP 由 `src/platform` 在 native 目标调用 MoonBit core `async/http` 实现（OpenAI 兼容 `/chat/completions`）；js / wasm-gc 保持显式失败桩。
+- **MoonRetrieve Top-K 探针：未引入依赖**。检索层采用 W0 回退方案：`src/index` 自写最小确定性 BM25（k1=1.5, b=0.75；ASCII 小写词 + 非 ASCII 单字/二元组；自写确定性 `ln`；排序键 `(score desc, chunk_id asc)`）。`src/index` 保留薄适配层，未来可整体替换。
+- **自研分块行号探针：已通过**。`src/chunk` 产出 `relpath#index`（index 从 0 开始）、1-based 闭区间行号、归一化 UTF-8 半开字节 offset、标题面包屑与 `content_sha8`；单测与 `fixtures/manifest.json` 对账，`chunking_version = v1`。
 
-## 2. MoonRetrieve Top-K 探针
+## 后续如需接入外部依赖
 
-- 目标：对 3 篇 `fixtures/corpus/ops-handbook/*.md` 建 BM25 索引，查询“发布窗口”，断言返回 Top-3 非空并记录排序。
-- 同时检查 native / js / wasm-gc（或 wasm 可运行测试目标）结果；验证失败立即按回退方案自写最小 BM25。
-
-## 3. 自研分块行号探针
-
-- 目标：对 `deploy.md` 产出 chunk，断言 `start_line` / `end_line` 为 1-based 闭区间，人工打开文件核对切片文本包含原文证据，`logical_id` 为 `relpath#index`。
-
-## 完成定义
-
-三个可运行脚本齐全 + 输出贴 issue + 依赖许可证核实。任一不通都必须在 issue 记录 go/no-go 结论与采用的回退路线。
+1. 先锁定依赖版本并核实许可证，更新 `moon.mod`、`README.md` 许可证表与 `NOTICE`；
+2. reqbest / MoonRetrieve 的探针脚本放在本目录，运行输出记录到 issue；
+3. 接入后必须重跑三端 `moon check --target native|js|wasm-gc --deny-warn`、`moon test` 与 `kb eval`，确认 chunk 清单、Top-K 顺序与校验结论一致。

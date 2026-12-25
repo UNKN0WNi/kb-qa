@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "回滚步骤的第一步和第二步分别做什么？",
+    "retrieval_fingerprint": "corpus/ops-handbook/rollback.md#1:b42d22bd\ncorpus/ops-handbook/backup.md#6:87e9e7b4\ncorpus/ops-handbook/change.md#7:d567dec4\ncorpus/ops-handbook/change.md#5:4fac800d"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：第一步冻结新变更并通知值班群；第二步切回上一稳定镜像版本；第三步执行兼容性校验；第四步确认核心指标恢复。（要点：冻结新变更、镜像版本、兼容性校验）\",\"citations\":[{\"id\":\"corpus/ops-handbook/rollback.md#1\",\"quote\":\"第一步冻结新变更并通知值班群；第二步切回上一稳定镜像版本；第三步执行兼容性校验；第四步确认核心指标恢复。\"}]}","input_tokens":412,
+    "output_tokens": 67,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

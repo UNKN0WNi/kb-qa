@@ -1,1 +1,4 @@
 // Four-gate citation verification and runtime refusal policy.
+import {
+  "moonbitlang/core/json",
+}

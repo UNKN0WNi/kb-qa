@@ -1,1 +1,7 @@
 // Directory scanning, UTF-8/BOM/CRLF normalization, and input document boundaries.
+import {
+  "moonbitlang/core/encoding/utf8",
+  "unkn0wni/kb-qa/src/sha256",
+  "unkn0wni/kb-qa/src/platform",
+  "unkn0wni/kb-qa/src/textcmp",
+}

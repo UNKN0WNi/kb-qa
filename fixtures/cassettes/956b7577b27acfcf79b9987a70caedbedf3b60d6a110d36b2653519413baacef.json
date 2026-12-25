@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "值班交接在每周什么时间完成？",
+    "retrieval_fingerprint": "corpus/ops-handbook/oncall.md#0:49ba6122\ncorpus/ops-handbook/oncall.md#8:41b41867\ncorpus/ops-handbook/oncall.md#4:b5390991\ncorpus/ops-handbook/oncall.md#1:da3ee069"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：星舟的值班以自然周为周期，每周一 10:00 完成交接班，交接完成后新任值班正式接管告警与事件处置。值班表由运维团队在每月 25 日前排定下个月安排，包含一线值班、二线值班与值班负责人三个角色。一线值班负责告警签收、初步判断与止损执行；二线值班负责协助复杂问题排查与技术升级；值班负责人负责跨团队协调与事故指挥。同一员工不得连续承担两周一线值班，以降低疲劳风险。值班表发布后如需调整，必须由双方协商并在值班系统中完成换班登记，禁止私下换班不登记。（要点：周一、10:00、交接班）\",\"citations\":[{\"id\":\"corpus/ops-handbook/oncall.md#0\",\"quote\":\"星舟的值班以自然周为周期，每周一 10:00 完成交接班，交接完成后新任值班正式接管告警与事件处置。值班表由运维团队在每月 25 日前排定下个月安排，包含一线值班、二线值班与值班负责人三个角色。一线值班负责告警签收、初步判断与止损执行；二线值班负责协助复杂问题排查与技术升级；值班负责人负责跨团队协调与事故指挥。同一员工不得连续承担两周一线值班，以降低疲劳风险。值班表发布后如需调整，必须由双方协商并在值班系统中完成换班登记，禁止私下换班不登记。\"}]}","input_tokens":463,
+    "output_tokens": 151,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "灰度放量阶段错误率达到多少要停止放量？",
+    "retrieval_fingerprint": "corpus/ops-handbook/deploy.md#2:1232e4ea\ncorpus/ops-handbook/network.md#4:90a95b8d\ncorpus/ops-handbook/capacity.md#3:c66bbe45\ncorpus/ops-handbook/data.md#16:26dbaa6e"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：模型猜测的摘录，并非原文子串（要点：0.5%、800ms、20 分钟）\",\"citations\":[{\"id\":\"corpus/ops-handbook/deploy.md#2\",\"quote\":\"模型猜测的摘录，并非原文子串\"}]}","input_tokens":424,
+    "output_tokens": 47,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

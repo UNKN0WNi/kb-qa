@@ -1,0 +1,4 @@
+// Self-contained, cross-target SHA-256 (no platform crypto dependency).
+import {
+  "moonbitlang/core/encoding/utf8",
+}

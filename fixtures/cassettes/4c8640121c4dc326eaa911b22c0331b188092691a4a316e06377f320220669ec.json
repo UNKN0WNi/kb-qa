@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v1",
+    "top_k": 4,
+    "question_normalized": "回滚步骤的每一步分别允许在多长时间内完成？",
+    "retrieval_fingerprint": "corpus/ops-handbook/rollback.md#1:b42d22bd\ncorpus/ops-handbook/change.md#7:d567dec4\ncorpus/ops-handbook/change.md#5:4fac800d\ncorpus/ops-handbook/change.md#1:c8c96a67"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":410,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}
