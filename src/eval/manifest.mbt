@@ -232,9 +232,20 @@ fn manifest_get_string(m : Map[String, Json], key : String, at : String) -> Stri
 }
 
 ///|
+/// Strict integer parsing: rejects fractional and out-of-range numbers instead
+/// of silently truncating them.
 fn manifest_get_int(m : Map[String, Json], key : String, at : String) -> Int raise EvalError {
   match m.get(key) {
-    Some(Number(n, ..)) => n.to_int()
+    Some(Number(n, ..)) => {
+      if n < 0.0 || n > 2147483647.0 {
+        raise EvalDataError(at + ": " + key + " must be a non-negative 32-bit integer")
+      }
+      let i = n.to_int()
+      if i.to_double() != n {
+        raise EvalDataError(at + ": " + key + " must be an integer, got " + n.to_string())
+      }
+      i
+    }
     _ => raise EvalDataError(at + ": " + key + " must be an integer")
   }
 }
@@ -273,6 +284,8 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
     _ => raise EvalDataError("manifest.files must be an array")
   }
   let files : Array[ManifestFile] = []
+  let seen_files : Map[String, Bool] = Map([])
+  let seen_chunk_ids : Map[String, Bool] = Map([])
   let mut fi = 0
   for fitem in arr {
     let at = "manifest.files[" + fi.to_string() + "]"
@@ -282,6 +295,14 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
     }
     manifest_expect_keys(fm, ["relpath", "sha256", "chunks"], at)
     let relpath = manifest_get_string(fm, "relpath", at)
+    if relpath.is_empty() {
+      raise EvalDataError(at + ".relpath must be a non-empty string")
+    }
+    match seen_files.get(relpath) {
+      Some(_) => raise EvalDataError(at + ": duplicate file relpath " + relpath)
+      None => ()
+    }
+    seen_files[relpath] = true
     let sha = manifest_get_string(fm, "sha256", at)
     if !is_hex_string(sha, 64) {
       raise EvalDataError(at + ".sha256 must be 64 lowercase hex chars")
@@ -308,6 +329,9 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
       )
       let id = manifest_get_string(cm, "id", cat)
       let crel = manifest_get_string(cm, "relpath", cat)
+      if crel != relpath {
+        raise EvalDataError(cat + ".relpath must equal enclosing file relpath")
+      }
       let cidx = manifest_get_int(cm, "index", cat)
       let sha8 = manifest_get_string(cm, "content_sha8", cat)
       if !is_hex_string(sha8, 8) {
@@ -318,11 +342,14 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
       let sb = manifest_get_int(cm, "start_byte", cat)
       let eb = manifest_get_int(cm, "end_byte", cat)
       let heading = manifest_get_string(cm, "heading_path", cat)
-      if cidx < 0 {
-        raise EvalDataError(cat + ": index must be >= 0")
+      if cidx != ci {
+        raise EvalDataError(cat + ": index must be contiguous from 0 (expected " + ci.to_string() + ")")
       }
       if sl < 1 || el < 1 {
         raise EvalDataError(cat + ": line numbers must be >= 1")
+      }
+      if el < sl {
+        raise EvalDataError(cat + ": end_line must be >= start_line")
       }
       if sb < 0 || eb <= sb {
         raise EvalDataError(cat + ": byte range must be half-open [start_byte,end_byte) with end_byte > start_byte")
@@ -330,6 +357,11 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
       if id != crel + "#" + cidx.to_string() {
         raise EvalDataError(cat + ": id must equal relpath#index")
       }
+      match seen_chunk_ids.get(id) {
+        Some(_) => raise EvalDataError(cat + ": duplicate chunk id " + id)
+        None => ()
+      }
+      seen_chunk_ids[id] = true
       chunks.push(ManifestChunk::{
         id,
         relpath: crel,
@@ -349,6 +381,16 @@ pub fn parse_manifest_json(text : String) -> Manifest raise EvalError {
   let cms = manifest_get_string(obj, "chunk_manifest_sha256", "manifest")
   if !is_hex_string(cms, 64) {
     raise EvalDataError("manifest.chunk_manifest_sha256 must be 64 lowercase hex chars")
+  }
+  let recomputed = compute_chunk_manifest_sha256(files)
+  if recomputed != cms {
+    raise EvalDataError(
+      "manifest.chunk_manifest_sha256 does not match hash of manifest files/chunks (stored=" +
+      cms +
+      " recomputed=" +
+      recomputed +
+      ")",
+    )
   }
   Manifest::{
     chunking_version,
@@ -549,4 +591,57 @@ test "manifest canonical text and drift detection" {
   assert_eq(d2.ok, false)
   assert_true(d2.differences.length() >= 1)
   assert_true(d2.differences[0].contains("file sha256 changed"))
+}
+
+///|
+test "manifest parser rejects fractional ints duplicate files and hash mismatch" {
+  let c1 = @chunk.chunk_markdown("corpus/a.md", "# A\n\n内容一。\n")[0]
+  let mf = ManifestBuildFile::{
+    relpath: "corpus/a.md",
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+    chunks: [c1],
+  }
+  let m = build_manifest("test", [mf])
+  let json = manifest_to_json(m)
+  let frac = json.replace_all(old="\"index\": 0", new="\"index\": 0.5")
+  let mut frac_bad = false
+  try {
+    let _ = parse_manifest_json(frac)
+  } catch {
+    EvalDataError(_) => frac_bad = true
+    _ => ()
+  }
+  assert_true(frac_bad)
+  let other_hash = if m.chunk_manifest_sha256 == "0000000000000000000000000000000000000000000000000000000000000000" {
+    "1111111111111111111111111111111111111111111111111111111111111111"
+  } else {
+    "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+  let tampered = json.replace_all(old=m.chunk_manifest_sha256, new=other_hash)
+  let mut hash_bad = false
+  try {
+    let _ = parse_manifest_json(tampered)
+  } catch {
+    EvalDataError(_) => hash_bad = true
+    _ => ()
+  }
+  assert_true(hash_bad)
+  let dup_files = [
+    ManifestFile::{ relpath: "corpus/a.md", sha256: mf.sha256, chunks: m.files[0].chunks },
+    ManifestFile::{ relpath: "corpus/a.md", sha256: mf.sha256, chunks: m.files[0].chunks },
+  ]
+  let dup_manifest = Manifest::{
+    chunking_version: m.chunking_version,
+    source: "test",
+    files: dup_files,
+    chunk_manifest_sha256: compute_chunk_manifest_sha256(dup_files),
+  }
+  let mut dup_bad = false
+  try {
+    let _ = parse_manifest_json(manifest_to_json(dup_manifest))
+  } catch {
+    EvalDataError(_) => dup_bad = true
+    _ => ()
+  }
+  assert_true(dup_bad)
 }

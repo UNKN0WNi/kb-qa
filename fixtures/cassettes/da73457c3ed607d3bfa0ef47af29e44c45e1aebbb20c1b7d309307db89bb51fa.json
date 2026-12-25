@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "核心接口 P99 延迟的告警阈值是多少毫秒？",
+    "retrieval_fingerprint": "corpus/ops-handbook/monitoring.md#3:1c95d8f7\ncorpus/ops-handbook/change.md#7:d567dec4\ncorpus/ops-handbook/monitoring.md#8:b8376537\ncorpus/ops-handbook/network.md#7:5de33655"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":459,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

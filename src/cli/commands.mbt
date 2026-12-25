@@ -126,12 +126,17 @@ fn parse_positive_int(s : String) -> Int? {
 
 ///|
 fn join_path(a : String, b : String) -> String {
+  if a == "/" || a == "\\" {
+    return a + b
+  }
   let mut left = a
   while left.has_suffix("/") || left.has_suffix("\\") {
     left = left[:left.length() - 1].to_owned()
   }
   if left.is_empty() {
     b
+  } else if left == "/" || left == "\\" {
+    left + b
   } else {
     left + "/" + b
   }
@@ -262,6 +267,12 @@ async fn cmd_ingest(args : Array[String]) -> Int {
       f.sha256[:12].to_owned(),
     )
   }
+  if loaded.skipped.length() > 0 {
+    println("skipped " + loaded.skipped.length().to_string() + " file(s):")
+    for s in loaded.skipped {
+      println("  skip " + s.relpath + "  reason=" + s.reason)
+    }
+  }
   println("wrote " + out)
   println("chunking_version: " + loaded.manifest.chunking_version)
   println("chunk_manifest_sha256: " + loaded.manifest.chunk_manifest_sha256)
@@ -314,6 +325,21 @@ async fn cmd_ask(args : Array[String]) -> Int {
       println("ask: invalid --replay value " + mode_str + " (use strict|record|live)")
       return 2
     }
+  }
+  match mode {
+    @llm.Record =>
+      match p.options.get("--cassettes") {
+        None => {
+          println("ask: --replay=record requires an explicit --cassettes <dir> (never writes into the default tracked fixtures/cassettes implicitly)")
+          return 2
+        }
+        Some(d) =>
+          if d.is_empty() {
+            println("ask: --cassettes must not be empty")
+            return 2
+          }
+      }
+    _ => ()
   }
   let corpus_root = opt_or(p, "--corpus", DEF_CORPUS)
   let prefix = opt_or(p, "--prefix", DEF_PREFIX)
@@ -473,6 +499,17 @@ fn eval_options_from_parsed(
     Some(m) => m
     None => return (None, Some("invalid --replay value " + mode_str))
   }
+  match mode {
+    @llm.Record =>
+      match p.options.get("--cassettes") {
+        None => return (None, Some("--replay=record requires an explicit --cassettes <dir> (never writes into default tracked fixtures/cassettes implicitly)"))
+        Some(d) =>
+          if d.is_empty() {
+            return (None, Some("--cassettes must not be empty"))
+          }
+      }
+    _ => ()
+  }
   if !allow_live {
     match mode {
       @llm.Live | @llm.ReplayRecord => return (None, Some("replay supports only --replay=strict|record"))
@@ -552,6 +589,10 @@ async fn cmd_eval(args : Array[String]) -> Int {
     Some(o) => o
     None => return 2
   }
+  match options.replay_mode {
+    @llm.Record => println("record mode: existing cassettes are reused; only missing keys are requested from live and written to " + options.cassettes_dir)
+    _ => ()
+  }
   let report = try @eval.run_eval(options) catch {
     EvalDrift(diffs) => {
       print_drift_diffs(diffs)
@@ -620,6 +661,10 @@ async fn cmd_replay(args : Array[String]) -> Int {
   let options = match opts_opt {
     Some(o) => o
     None => return 2
+  }
+  match options.replay_mode {
+    @llm.Record => println("record mode: existing cassettes are reused; only missing keys are requested from live and written to " + options.cassettes_dir)
+    _ => ()
   }
   let report = try @eval.run_eval(options) catch {
     EvalDrift(diffs) => {
@@ -696,6 +741,15 @@ async fn list_json_files(dir : String, out : Array[String]) -> Unit raise @eval.
       }
       _ => ()
     }
+  }
+}
+
+///|
+fn allow_fp(allowed : Map[String, Array[String]], m : String, qn : String, fp : String) -> Unit {
+  let ck = m + "\n" + qn
+  match allowed.get(ck) {
+    Some(arr) => if !arr.contains(fp) { arr.push(fp) }
+    None => allowed[ck] = [fp]
   }
 }
 
@@ -829,8 +883,12 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
     let doc_hits = @index.search(doc_index, item.question, top_k)
     let fp_b2 = @index.retrieval_fingerprint(doc_hits, doc_sha)
     let qn = @llm.normalize_question(item.question)
-    let fps : Array[String] = [fp_full, fp_b2, "", fp_full]
-    allowed[qn] = fps
+    // Allow retrieval fingerprints per (model, question) role: main model covers
+    // full/b0/b2; B1 raw model may only use the chunk-retrieval fingerprint.
+    allow_fp(allowed, model, qn, fp_full)
+    allow_fp(allowed, model, qn, fp_b2)
+    allow_fp(allowed, model, qn, "")
+    allow_fp(allowed, b1_model, qn, fp_full)
     expected_keys[cassette_key_for(model, qn, fp_full, top_k)] = item.id + ":full"
     expected_keys[cassette_key_for(model, qn, fp_b2, top_k)] = item.id + ":b2"
     expected_keys[cassette_key_for(model, qn, "", top_k)] = item.id + ":b0"
@@ -854,7 +912,6 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
         continue
       }
     }
-    seen_stems[stem] = true
     let mut reason : String? = None
     match @llm.verify_cassette_key(stem, rec) {
       Some(m) => reason = Some(m)
@@ -896,11 +953,15 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
       )
     }
     if check_retrieval {
-      match allowed.get(rec.key_input.question_normalized) {
-        None => reason = Some("question_normalized is not in the QA set")
+      let ck = rec.key_input.model + "\n" + rec.key_input.question_normalized
+      match allowed.get(ck) {
+        None => reason = Some("question_normalized/model pair is not in the QA set")
         Some(fps) => {
           if !fps.contains(rec.key_input.retrieval_fingerprint) {
-            reason = Some("retrieval fingerprint does not match current retrieval Top-K")
+            reason = Some(
+              "retrieval fingerprint does not match current retrieval Top-K for model " +
+              rec.key_input.model,
+            )
           }
         }
       }
@@ -910,7 +971,9 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
         println("FAIL " + path + ": " + m)
         failures += 1
       }
-      None => ()
+      None => {
+        seen_stems[stem] = true
+      }
     }
   }
   let mut coverage_failures = 0
@@ -942,7 +1005,12 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
   let ok = files.length() - failures
   let total_problems = failures + coverage_failures
   if total_problems == 0 {
-    println("OK: " + ok.to_string() + " cassettes verified (all expected keys present)")
+    let suffix = if default_scan {
+      " (all expected keys present)"
+    } else {
+      " (positional file mode; completeness not checked)"
+    }
+    println("OK: " + ok.to_string() + " cassettes verified" + suffix)
     0
   } else {
     println(
@@ -1022,4 +1090,11 @@ test "command usage distinguishes commands" {
   assert_true(command_usage("eval") != command_usage("replay"))
   assert_true(command_usage("ask").contains("--replay=strict|record|live"))
   assert_true(command_usage("verify-cassette").contains("--check-retrieval"))
+}
+
+///|
+test "unix root path is preserved by join_path" {
+  assert_eq(join_path("/", "eval.json"), "/eval.json")
+  assert_eq(join_path("/tmp/", "eval.json"), "/tmp/eval.json")
+  assert_eq(join_path("", "eval.json"), "eval.json")
 }

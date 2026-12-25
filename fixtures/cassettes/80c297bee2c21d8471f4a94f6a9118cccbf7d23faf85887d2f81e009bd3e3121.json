@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "入口网关默认单个来源 IP 对同一接口的限流阈值是多少？",
+    "retrieval_fingerprint": "corpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/monitoring.md:6e3414d0\ncorpus/ops-handbook/capacity.md:23dcbaa7\ncorpus/ops-handbook/change.md:66addc73"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：入口网关按来源 IP、用户账号与接口维度实施限流。默认情况下单个来源 IP 对同一接口的访问限制为 1000 QPS，登录接口限制为每个 IP 每分钟 20 次，短信验证码接口限制为每个手机号每小时 5 次。超过限流阈值的请求返回 429 状态码，并记录限流日志。业务方可以为特定活动申请临时提额，提额申请需要说明预计流量、持续时间与回滚方案，由网关负责人审批。限流阈值调整通过配置中心下发，生效时间不超过 30 秒。任何限流策略不得对健康检查接口与支付回调接口产生误伤，支付回调接口单独设置高优先级白名单。（要点：1000 QPS、20 次）\",\"citations\":[{\"id\":\"corpus/ops-handbook/network.md\",\"quote\":\"入口网关按来源 IP、用户账号与接口维度实施限流。默认情况下单个来源 IP 对同一接口的访问限制为 1000 QPS，登录接口限制为每个 IP 每分钟 20 次，短信验证码接口限制为每个手机号每小时 5 次。超过限流阈值的请求返回 429 状态码，并记录限流日志。业务方可以为特定活动申请临时提额，提额申请需要说明预计流量、持续时间与回滚方案，由网关负责人审批。限流阈值调整通过配置中心下发，生效时间不超过 30 秒。任何限流策略不得对健康检查接口与支付回调接口产生误伤，支付回调接口单独设置高优先级白名单。\"}]}","input_tokens":3430,
+    "output_tokens": 166,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

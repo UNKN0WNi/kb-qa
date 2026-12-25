@@ -6,6 +6,7 @@ import {
 
 #cfg(target = "native")
 import {
+  "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/http",
 }

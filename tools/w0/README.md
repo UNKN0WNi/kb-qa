@@ -6,7 +6,7 @@
 
 - **reqbest 探针：未执行（未引入依赖）**。live / record 的 HTTP 由 `src/platform` 在 native 目标调用 MoonBit core `async/http` 实现（OpenAI 兼容 `/chat/completions`）；js / wasm-gc 保持显式失败桩。
 - **MoonRetrieve Top-K 探针：未引入依赖**。检索层采用 W0 回退方案：`src/index` 自写最小确定性 BM25（k1=1.5, b=0.75；ASCII 小写词 + 非 ASCII 单字/二元组；自写确定性 `ln`；排序键 `(score desc, chunk_id asc)`）。`src/index` 保留薄适配层，未来可整体替换。
-- **自研分块行号探针：已通过**。`src/chunk` 产出 `relpath#index`（index 从 0 开始）、1-based 闭区间行号、归一化 UTF-8 半开字节 offset、标题面包屑与 `content_sha8`；单测与 `fixtures/manifest.json` 对账，`chunking_version = v1`。
+- **自研分块行号探针：已通过**。`src/chunk` 产出 `relpath#index`（index 从 0 开始）、1-based 闭区间行号、归一化 UTF-8 半开字节 offset、标题面包屑与 `content_sha8`；单测与 `fixtures/manifest.json` 对账，`chunking_version = v3`。
 
 ## 后续如需接入外部依赖
 

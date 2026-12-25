@@ -77,11 +77,15 @@ pub async fn http_post_json(
   body : @json.Json,
   bearer_token : String,
 ) -> HttpResult raise PlatformError {
-  let (resp, msg) = try @http.post_json(url, body, headers={
+  let reply = try @async.with_timeout_opt(60_000, () => @http.post_json(url, body, headers={
     "Content-Type": "application/json",
     "Authorization": "Bearer " + bearer_token,
-  }) catch {
+  })) catch {
     _ => raise PlatformMessage("HTTP request to " + url + " failed")
+  }
+  let (resp, msg) = match reply {
+    Some(pair) => pair
+    None => raise PlatformMessage("HTTP request to " + url + " timed out after 60s")
   }
   let text = try msg.text() catch {
     _ => raise PlatformMessage("cannot read HTTP response body")

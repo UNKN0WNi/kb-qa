@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "核心下单接口回滚触发条件中的错误率阈值是多少？",
+    "retrieval_fingerprint": "corpus/ops-handbook/rollback.md:79f043af\ncorpus/ops-handbook/change.md:66addc73\ncorpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/monitoring.md:6e3414d0"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：出现以下任一情况必须回滚：核心下单接口 5 分钟错误率超过 1%、支付回调大面积超时、数据一致性校验失败。（要点：5 分钟、1%、支付回调）\",\"citations\":[{\"id\":\"corpus/ops-handbook/rollback.md\",\"quote\":\"出现以下任一情况必须回滚：核心下单接口 5 分钟错误率超过 1%、支付回调大面积超时、数据一致性校验失败。\"}]}","input_tokens":2526,
+    "output_tokens": 66,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

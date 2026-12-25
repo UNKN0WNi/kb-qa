@@ -8,7 +8,7 @@
 - `qa.jsonl`：40 条正式评测问题，A/B/C/D = 16/8/8/8；字段与 `schema/qa.schema.json` 一致。`qa.smoke.jsonl` 保留为 4 条冒烟样例。
 - `manifest.json`：由 `kb ingest fixtures/corpus --out fixtures/manifest.json --prefix corpus` 生成，包含 `chunking_version`、每文件 `sha256`、chunk 元数据（`id`、`relpath`、`index`、`content_sha8`、`start_line`、`end_line`、`start_byte`、`end_byte`、`heading_path` 九个字段）与 `chunk_manifest_sha256`，必须通过 `schema/manifest.schema.json`；`validate_fixtures.py` 会重算文件 SHA-256、chunk 字节切片哈希与清单哈希。
 - `schema/qa.schema.json`、`schema/manifest.schema.json`：JSON Schema 契约。
-- `cassettes/`：160 个离线回放 cassette（full 40、B0 40、B2 40、B1 raw 40），由 `tools/fixturegen` 的确定性抽取式 oracle 生成（当前 prompt 版本 `cite-json-v2`、模板版本 `user-cite-template-v2`、`top_k=4`）；详见 `cassettes/README.md`。
+- `cassettes/`：160 个离线回放 cassette（full 40、B0 40、B2 40、B1 raw 40），由 `tools/fixturegen` 的确定性抽取式 oracle 生成（当前 prompt 版本 `cite-json-v2`、模板版本 `user-cite-template-v3`、`top_k=4`，manifest `chunking_version = v3`）；详见 `cassettes/README.md`。
 
 ## 维护红线
 

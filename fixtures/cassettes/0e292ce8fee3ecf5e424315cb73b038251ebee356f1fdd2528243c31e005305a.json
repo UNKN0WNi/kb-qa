@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1-raw",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "P1 告警需要在几分钟内确认？",
+    "retrieval_fingerprint": "corpus/ops-handbook/monitoring.md#2:1f65a838\ncorpus/ops-handbook/monitoring.md#9:2eb4ef96\ncorpus/ops-handbook/oncall.md#2:097b3edb\ncorpus/ops-handbook/oncall.md#3:57df949a"
+  },
+  "response": {
+    "text": "{\"refuse\":false,\"answer\":\"根据给定片段：值班人员对各类告警的响应时限有明确要求。P1 告警必须在 5 分钟内由当班值班确认，并在 15 分钟内给出止损方案或明确升级。P2 告警须在 15 分钟内确认，1 小时内给出处理结论。P3 告警须在 1 小时内确认，并在当班期间关闭或转为计划任务。P4 提醒类事件应在下一个工作日内处理。确认动作包括在告警平台签收、在值班群同步初步判断，以及必要时创建事件单。超过响应时限未确认的告警会被系统自动升级，升级记录不可删除。（要点：5 分钟、15 分钟）\",\"citations\":[{\"id\":\"corpus/ops-handbook/monitoring.md#2\",\"quote\":\"值班人员对各类告警的响应时限有明确要求。P1 告警必须在 5 分钟内由当班值班确认，并在 15 分钟内给出止损方案或明确升级。P2 告警须在 15 分钟内确认，1 小时内给出处理结论。P3 告警须在 1 小时内确认，并在当班期间关闭或转为计划任务。P4 提醒类事件应在下一个工作日内处理。确认动作包括在告警平台签收、在值班群同步初步判断，以及必要时创建事件单。超过响应时限未确认的告警会被系统自动升级，升级记录不可删除。\"}]}","input_tokens":458,
+    "output_tokens": 145,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1-raw"
+  }
+}

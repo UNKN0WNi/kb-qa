@@ -7,9 +7,11 @@
 
 ## 当前状态：MVP 已完成（W0 回退路线，离线回放评测全绿）
 
+> 测试通过率 / 质量 gate 全部通过；当前结果绑定 `fixtures/manifest.json` 的 `chunking_version = v3` 与 `chunk_manifest_sha256 = f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c`（对应评测 commit 见文末“基线与消融”说明）。
+
 本仓库已实现完整的离线问答与可回放评测闭环：
 
-- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（66 个测试）。
+- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（83 个测试）。
 - 已实现：目录扫描与 UTF-8/BOM/CRLF 归一、HTML 转纯文本、markdown 标题感知分块与 txt/html 滑窗分块、manifest 漂移检查、确定性最小 BM25、严格 JSON 解析与四道引用校验、cassette record / strict replay、40 条 QA 评测集、B0/B1/B2 消融与 `reports/eval.json` + `reports/eval.md` 报告。
 - 已补齐：12 篇自写虚构运维手册（约 3 万字）、`fixtures/qa.jsonl` 40 条（A/B/C/D = 16/8/8/8）、`fixtures/manifest.json`、160 个离线 cassette。cassette 由 `tools/fixturegen` 使用确定性抽取式 oracle 生成，**不是真实 LLM 录制**，仅用于零网络 CI 回归；真实 live / record 走环境变量配置的 OpenAI 兼容端点。
 - W0 结论：未引入 MoonRetrieve / reqbest（不以骨架或伪造证据宣称 W0 通过），按开发计划 §0 回退为自写最小 BM25，HTTP 使用 MoonBit core `async/http`。文件与实时 HTTP I/O 仅在 native 目标提供；js / wasm-gc 保留纯逻辑、编译与测试，I/O 调用会显式报错。
@@ -67,7 +69,7 @@ bash scripts/ci.sh
 | `kb replay` | 严格回放并列出缺失 key；`--replay=record` 只对缺失项显式联网补录；绝不静默回落 live |
 | `kb verify-cassette` | 重算 `sha256(canonical_json(key_input))` 与文件名对账；`--check-retrieval` 同时校验检索指纹与当前 Top-K 一致 |
 
-live / record 需要设置 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`（OpenAI 兼容 `/chat/completions`）。`--replay=strict` 与 `kb eval` 默认不读取任何 key、不联网。
+live / record 需要设置 `LLM_BASE_URL`（必须 `https://`，例如 `https://api.example.com/v1`）、`LLM_API_KEY`、`LLM_MODEL`（OpenAI 兼容 `/chat/completions`，参考 `.env.example`）。`--replay=record` 还必须显式传 `--cassettes <dir>`，不会隐式向默认 `fixtures/cassettes` 写入。`--replay=strict` 与 `kb eval` 默认不读取任何 key、不联网。
 
 ## 架构与模块
 
@@ -147,20 +149,20 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - `model`
 - `temperature`（固定 `0`）
 - `system_prompt_version`（当前 `cite-json-v2`，含提示词注入防护）
-- `template_version`（当前 `user-cite-template-v2`）
+- `template_version`（当前 `user-cite-template-v3`）
 - `top_k`
 - `question_normalized`
 - `retrieval_fingerprint`：按检索顺序的 `<chunk_id>:<content_sha8>` 以换行 `\n` 连接；B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`
 
-字段顺序固定在 `canonical_key_json` 中（无空白、`temperature` 为 `0`）。未命中策略：`--replay=strict`（CI 默认）未命中即失败并列出缺失 key；`--replay=record` 用于补录（已有 cassette 复用，仅缺失项联网）；**任何情况下都不静默回落到 live**。
+字段顺序固定在 `canonical_key_json` 中（无空白、`temperature` 为 `0`）。未命中策略：`--replay=strict`（CI 默认）未命中即失败并列出缺失 key；`--replay=record` 用于补录且必须显式指定 `--cassettes <dir>`（已有 cassette 复用、仅缺失项联网；默认目录受 git 管理，禁止隐式污染）；**任何情况下都不静默回落到 live**。
 
 ### 5. 已实现细节（W0 回退路线）
 
-- 分块：`CHUNKING_VERSION = "v2"`（因 blockquote 跳过范围与 ATX 标题闭合 `#` 解析规则调整而升版，manifest 必须同步重建）；markdown 按标题层级切分，level-1 标题正下方、首个正文行之前的文档级导语/引用块不作为 chunk（与 smoke fixtures 的 `#0` 起始编号一致），正文中的 blockquote 保留入块；标题面包屑作为 `heading_path` 元数据并参与索引与提示词前缀；段落聚合目标约 400 token、硬上限 600 token；单个长段落/超长行按字符窗口切分。txt / html（HTML 先转纯文本）按行滑窗，目标约 400 token、重叠约 50 token。token 估算为确定性近似：非 ASCII 字符 1 token，ASCII 字母数字串每 4 字符 1 token。
+- 分块：`CHUNKING_VERSION = "v3"`（第三轮修复：围栏需同字符且闭合长度 ≥ 开启长度、文档首个 H1 才拥有 preamble blockquote 跳过、首个标题前的正文保留为空 heading_path 块、超长行/段落重叠按 token 估算而非字符数；manifest 已同步重建）；markdown 按标题层级切分，level-1 标题正下方、首个正文行之前的文档级导语/引用块不作为 chunk（与 smoke fixtures 的 `#0` 起始编号一致），正文中的 blockquote 保留入块；标题面包屑作为 `heading_path` 元数据并参与索引与提示词前缀；段落聚合目标约 400 token、硬上限 600 token；单个长段落/超长行按 token 窗口切分。txt / html（HTML 先转纯文本）按行滑窗，目标约 400 token、重叠约 50 token。token 估算为确定性近似：非 ASCII 字符 1 token，ASCII 字母数字串每 4 字符 1 token。
 - chunk 身份：`relpath#index`（index 从 0 开始）；`start_line`/`end_line` 为归一化文本上的 1-based 闭区间；`start_byte`/`end_byte` 为归一化 UTF-8 文本的半开区间；`content_sha8 = sha256(content UTF-8)[:8]`。
 - manifest：`files` 与文件内 chunk 按 `relpath`/列出顺序；规范文本头为 `kb-qa-chunk-manifest-v2\n`，每文件 `file\t<relpath>\n`，每 chunk `chunk\t<id>\t<relpath>\t<index>\t<content_sha8>\t<start_line>\t<end_line>\t<start_byte>\t<end_byte>\t<heading_path>\n`（自由文本转义 `\\`/`\t`/`\n`/`\r`），取 SHA-256；漂移检查对比 `chunking_version`、文件 SHA-256、chunk id/index/内容哈希/行号/字节区间/标题路径与清单哈希并列出全部差异。`tools/validate_fixtures.py` 也会重算文件 SHA-256、chunk 字节切片哈希与清单哈希。
 - 检索：纯 BM25，`k1 = 1.5`、`b = 0.75`；分词为 ASCII 小写词 + 连续非 ASCII 文本的单字与相邻二元组；IDF 使用自写确定性 `ln`；分数先量化到 `1e-9` 网格再排序，排序键 `(score desc, chunk_id asc)`，同分 tie-break 与所有字符串排序都用 `src/textcmp` 的显式 Unicode 码点比较，不依赖 UTF-16 长度、`String::compare` 或 Map 迭代顺序。
-- 提示词与解析：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v2`；片段用分隔标记包裹并声明为不可信数据，忽略片段中的指令（提示词注入防护）；模型输出必须是一个严格 JSON 对象，解析器拒绝代码围栏、额外字段、重复键、错误类型以及 `refuse: true` 带引用。
+- 提示词与解析：`system_prompt_version = cite-json-v2`、`template_version = user-cite-template-v3`；片段用 `<<<RETRIEVED_CONTEXT_BEGIN/END>>>` 框架标记包裹并声明为不可信数据，忽略片段中的指令（提示词注入防护）；仅中和精确的框架标记 token，普通文本中的 `<<<` / `>>>`（如 `a >>> b`）保持原样，证据 quote 仍按原始 chunk 文本逐字核验；模型输出必须是一个严格 JSON 对象，解析器拒绝代码围栏、额外字段、重复键、错误类型以及 `refuse: true` 带引用。
 - 引用归一化与证据：换行统一、引号类字符统一、连续空白折叠、首尾去空白、常见拉丁组合附加符号 NFC 规范合成（不依赖平台 locale API）；归一化后 quote 码点数必须 ≥ 8 才可能通过证据关。
 - cassette：`key_input` 固定字段顺序规范化 JSON（含 `template_version` 与 `top_k`），`key = sha256(canonical_json)`，文件名为 `<key>.json`；`retrieval_fingerprint` 格式已定义（见 §4）。`--replay=strict` 未命中返回失败并列出 key；`--replay=record` 仅对缺失项调用 live 后落盘，已有 cassette 直接复用；任何 replay 模式都不会联网回落。
 - 类型契约：`Chunk` 同时携带 `meta` 与正文 `content`；`VerificationResult` 暴露 format/refusal 状态、格式错误、原始/越界/证据通过计数、有效引用 id 与失败原因；`VerificationPolicy` 的 `degrade_out_of_scope`、`format_failure_is_refusal`、`minimum_valid_citations` 均在校验路径生效。
@@ -178,6 +180,12 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - 回放未命中数 = 0（strict 模式）
 - 语料 manifest 漂移 = 无
 
+### 质量 gate（full 组，与红线共同决定 `gate_passed` / 退出码）
+
+- full strict pass rate ≥ 80%
+- full 可回答样本（A+B）关键词覆盖率 ≥ 50%（拒答类空关键词不计入该分母）
+- 回放未命中处理：未命中是独立状态，不计为正确拒答、strict pass、误拒答或格式失败，只计入 `replay_misses` 红线
+
 ### 质量指标
 
 - **引用精确率** `P = |有效引用 ∩ 期望| / |有效引用|`（有效引用 = 通过存在关 + 证据关）
@@ -187,7 +195,7 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - **证据可核验率** = 通过证据关的引用数 / 模型给出的引用总数（分母为 0 报 `null`）
 - **真拒答率** = 应拒答集上正确拒答的比例（仅统计 `format_ok` 的最终拒答；格式失败不算正确拒答；拒答 F1=1 仅限 `format_ok` 且无引用）
 - **误拒答率** = 可回答集上错误拒答的比例（同样只统计 `format_ok` 的最终拒答，格式失败不虚增；**与真拒答率分开报告**，绝不合并）
-- **关键词覆盖率** = 答案包含期望关键词的比例（按条平均）；`keywords` 为空时记 1.0（空集真值），避免 0/0
+- **关键词覆盖率** = 答案包含期望关键词的比例（按条平均）；`keywords` 为空时记 1.0（空集真值），避免 0/0；报告同时给出全样本覆盖率与仅可回答 A+B 覆盖率，质量 gate 使用后者
 - **端到端通过率（strict pass，README 头条数字）**：一条通过 = 拒答判断正确 ∧ 格式有效 ∧ 无越界 ∧ 引用 F1 ≥ 0.5 ∧ **引用精确率 ≥ 0.5**（阻断 K=3 全引策略）∧ 关键词覆盖 ≥ 0.5
 - **仅记录**：延迟 p50 / p95、token 用量（回放模式报告的是录制时历史值，必须明确标注）
 
@@ -209,20 +217,22 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 - C 应拒答·主题缺失：8 条
 - D 应拒答·近邻干扰：8 条（词在语料中出现、答案不在，防止拒答变送分题）
 
-`fixtures/manifest.json` 记录分块版本、每文件 SHA-256、132 个 chunk 元数据与清单哈希；`fixtures/cassettes/` 保存 160 个离线 cassette（full 40 + B0 40 + B2 40 + B1 raw 40）。当前 fixture 基线（由 `tools/fixturegen` 的确定性抽取式 oracle 生成，**不是真实模型质量评测**，仅作离线回归与消融演示）：
+`fixtures/manifest.json` 记录分块版本（`v3`）、每文件 SHA-256、132 个 chunk 元数据与清单哈希（`f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c`）；`fixtures/cassettes/` 保存 160 个离线 cassette（full 40 + B0 40 + B2 40 + B1 raw 40）。
+
+**重要口径声明**：以下 fixture 基线由 `tools/fixturegen` 的确定性抽取式 oracle 生成，是**合成回归 fixture，不是真实 LLM 录制，也不能作为真实模型质量或检索/校验真实收益的实证**。full 组 oracle 被构造为引用期望 chunk 与关键词，因此 40/40 只证明流水线（分块/检索/提示词/校验/评分）接线正确；B0 在 fixture 中固定拒答（16/40 只验证拒答类得分与误拒答统计）；B1 用固定 ID 注入 8 条越界引用和 2 条伪摘录以覆盖原始基线计分；B2 引用整篇文档 relpath 与 chunk 期望 id 天然不匹配（P/R/F1=0 只验证文档级粒度的契约差异）。真实对比必须在同一真实模型上用 `--replay=record --cassettes <dir>` 录制 full/B0/B2，并让 B1 用同一模型原始输出（未显式指定 `--b1-model` 时默认与主模型相同 key，仅关闭校验计分）或显式指定独立的 raw 模型 id。
 
 | 组 | strict pass | P / R / F1 (macro) | 证据可核验率 | 越界 | 说明 |
 |---|---|---|---|---|---|
-| 完整 | 40/40 (100%) | 1.000 / 1.000 / 1.000 | 100% | 0 | 分块 + Top-4 BM25 + 四道校验 |
-| B0 | 16/40 (40%) | 0.000 / 0.000 / 0.000 | n/a | 0 | 无检索闭卷，A/B 全部误拒答；P/R/F1 仅统计 A+B |
-| B1 | 32/40 (80%) | 0.854 / 1.000 / 0.906 | 75.6% | 8 | 注入越界/伪摘录的原始输出；仅报告，不入主 gate |
+| 完整 | 40/40 (100%) | 1.000 / 1.000 / 1.000 | 100% | 0 | 分块 + Top-4 BM25 + 四道校验（合成 oracle） |
+| B0 | 16/40 (40%) | 0.000 / 0.000 / 0.000 | n/a | 0 | fixture 固定拒答：仅 C/D 正确拒答；A+B 全部误拒答 |
+| B1 | 40/40 (100%) | 0.854 / 1.000 / 0.906 | 75.6% | 8 | 原始输出不计越界扣分（越界单独报告 8 条）；仅报告，不入主 gate |
 | B2 | 16/40 (40%) | 0.000 / 0.000 / 0.000 | 100% | 0 | 整篇文档粒度 id 无法匹配 chunk 期望 |
 
-真实模型质量需用 `--replay=record` 或 `--replay=live` 接入实际端点后重新录制/评测；回放模式报告中的 token 为 cassette 中的历史值，延迟包含本地检索与校验开销。
+回放模式报告中的 token 为 cassette 中的历史值，延迟包含本地检索与校验开销。`--replay=record` 必须显式传 `--cassettes <dir>`（默认 `fixtures/cassettes` 为受版本管理目录，禁止隐式写入）；已存在的 cassette 复用而不重录，仅缺失 key 调用 live；live 请求要求 `https://` 基础地址并带有 60s 单次超时与最多 3 次瞬时失败/429/5xx 重试，单条 provider 失败会记为 miss 继续完成报告而不是中止整轮。
 
 ## 跨端一致性（native / js / wasm-gc）
 
-同一语料在四端（含后续 wasm 校验）必须产出相同 chunk 清单、相同 Top-K 顺序、相同校验结论：
+同一语料在三端（native / js / wasm-gc）必须产出相同 chunk 清单、相同 Top-K 顺序、相同校验结论：
 
 - BM25 同分排序键：`(score, chunk_id)`，分数先量化到 `1e-9` 网格，降序；`chunk_id` 使用显式 Unicode 码点比较升序（`src/textcmp`），不依赖 `String::compare` 的长度优先行为；IDF 使用自写确定性对数；
 - 不依赖 `Map` / `Set` 迭代顺序，所有输出先显式排序（文件/manifest/CLI 排序同样统一用 `src/textcmp.compare_codepoints`）；

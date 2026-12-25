@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "备份恢复演练的具体参与人员名单在哪里查看？",
+    "retrieval_fingerprint": "corpus/ops-handbook/backup.md#5:b23a5c56\ncorpus/ops-handbook/backup.md#3:7fff6228\ncorpus/ops-handbook/oncall.md#11:de23880b\ncorpus/ops-handbook/network.md#13:9c28d08b"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":450,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

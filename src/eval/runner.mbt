@@ -18,6 +18,7 @@ pub struct LoadedCorpus {
   documents : Array[@ingest.Document]
   chunks : Array[@chunk.Chunk]
   manifest : Manifest
+  skipped : Array[@ingest.SkippedFile]
 }
 
 ///|
@@ -49,7 +50,7 @@ pub async fn load_corpus(root : String, prefix : String, source : String) -> Loa
     })
   }
   let manifest = build_manifest(source, build_files)
-  LoadedCorpus::{ documents, chunks, manifest }
+  LoadedCorpus::{ documents, chunks, manifest, skipped: report.skipped }
 }
 
 ///|
@@ -103,7 +104,9 @@ async fn call_provider(
   cassette_dir : String,
   key_input : @llm.CassetteKeyInput,
   user_prompt : String,
-) -> @llm.CompletionOutcome raise EvalError {
+) -> @llm.CompletionOutcome noraise {
+  // Provider failures are reported per item as misses so one failed live
+  // request never aborts the whole evaluation without a report.
   try @llm.complete(
     options.replay_mode,
     options.live,
@@ -112,7 +115,7 @@ async fn call_provider(
     @prompt.SYSTEM_PROMPT,
     user_prompt,
   ) catch {
-    e => raise EvalProviderError(@llm.LlmError::message(e))
+    e => @llm.Miss("provider_error: " + @llm.LlmError::message(e))
   }
 }
 
@@ -132,16 +135,22 @@ fn miss_item(
   item : QAItem,
   key : String,
   latency : Int,
+  miss_detail : String,
 ) -> ItemResult {
+  let reason = if miss_detail.has_prefix("provider_error: ") {
+    miss_detail
+  } else {
+    "replay_miss"
+  }
   score_item(
     group,
     item,
     true,
     key,
-    true,
+    false,
     false,
     true,
-    "replay_miss",
+    reason,
     0,
     0,
     0,
@@ -159,7 +168,7 @@ async fn run_full_group(
   options : EvalOptions,
   corpus : LoadedCorpus,
   qa : Array[QAItem],
-) -> GroupResult raise EvalError {
+) -> GroupResult noraise {
   let index = @index.build_index_from_chunks(corpus.chunks)
   let chunk_by_id : Map[String, @chunk.Chunk] = Map([])
   let sha_by_id : Map[String, String] = Map([])
@@ -216,7 +225,7 @@ async fn run_full_group(
           latency,
         ))
       }
-      Miss(_) => items.push(miss_item("full", item, key, latency))
+      Miss(m) => items.push(miss_item("full", item, key, latency, m))
     }
   }
   let metrics = aggregate_items(items)
@@ -227,7 +236,7 @@ async fn run_full_group(
 async fn run_b0_group(
   options : EvalOptions,
   qa : Array[QAItem],
-) -> GroupResult raise EvalError {
+) -> GroupResult noraise {
   let items : Array[ItemResult] = []
   for item in qa {
     let t0 = @env.now()
@@ -259,7 +268,7 @@ async fn run_b0_group(
           latency,
         ))
       }
-      Miss(_) => items.push(miss_item("b0", item, key, latency))
+      Miss(m) => items.push(miss_item("b0", item, key, latency, m))
     }
   }
   let metrics = aggregate_items(items)
@@ -271,7 +280,7 @@ async fn run_b1_group(
   options : EvalOptions,
   corpus : LoadedCorpus,
   qa : Array[QAItem],
-) -> GroupResult raise EvalError {
+) -> GroupResult noraise {
   let index = @index.build_index_from_chunks(corpus.chunks)
   let chunk_by_id : Map[String, @chunk.Chunk] = Map([])
   let sha_by_id : Map[String, String] = Map([])
@@ -365,7 +374,7 @@ async fn run_b1_group(
           }
         }
       }
-      Miss(_) => items.push(miss_item("b1", item, key, latency))
+      Miss(m) => items.push(miss_item("b1", item, key, latency, m))
     }
   }
   let metrics = aggregate_items(items)
@@ -377,7 +386,7 @@ async fn run_b2_group(
   options : EvalOptions,
   corpus : LoadedCorpus,
   qa : Array[QAItem],
-) -> GroupResult raise EvalError {
+) -> GroupResult noraise {
   let docs : Array[@index.IndexDocument] = []
   let doc_by_id : Map[String, @ingest.Document] = Map([])
   let sha_by_id : Map[String, String] = Map([])
@@ -436,7 +445,7 @@ async fn run_b2_group(
           latency,
         ))
       }
-      Miss(_) => items.push(miss_item("b2", item, key, latency))
+      Miss(m) => items.push(miss_item("b2", item, key, latency, m))
     }
   }
   let metrics = aggregate_items(items)
@@ -472,7 +481,7 @@ pub async fn run_eval(options : EvalOptions) -> EvalReport raise EvalError {
     replay_misses,
     manifest_drift: false,
   }
-  let gate = redlines_pass(status)
+  let gate = redlines_pass(status) && quality_gates_pass(full.metrics)
   EvalReport::{
     model: options.model,
     b1_model: options.b1_model,
@@ -490,4 +499,48 @@ pub async fn run_eval(options : EvalOptions) -> EvalReport raise EvalError {
     manifest_drift_detected: false,
     b1_note: "B1 skips citation verification and is excluded from the main gate".to_string(),
   }
+}
+
+///|
+test "miss_item is a separate failure state not a refusal or format failure" {
+  let item_a = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二"], category: "A",
+  }
+  let item_c = QAItem::{
+    id: "C-1", question: "q", expect_answerable: false,
+    expect_citations: [], keywords: [], category: "C",
+  }
+  let miss_a = miss_item("full", item_a, "key-a", 7, "key-a")
+  let miss_c = miss_item("full", item_c, "key-c", 9, "key-c")
+  assert_true(miss_a.replay_miss)
+  assert_eq(miss_a.format_ok, false)
+  assert_eq(miss_a.final_refused, true)
+  assert_eq(miss_a.refusal_reason, "replay_miss")
+  assert_eq(miss_a.strict_pass, false)
+  assert_eq(miss_a.refusal_correct, false)
+  assert_eq(miss_a.f1, 0.0)
+  assert_eq(miss_c.refusal_correct, false)
+  let m = aggregate_items([miss_a, miss_c])
+  assert_eq(m.replay_miss_count, 2)
+  assert_eq(m.strict_pass_count, 0)
+  assert_eq(m.true_refusal_count, 0)
+  assert_eq(m.false_refusal_count, 0)
+  assert_eq(m.format_failure_count, 0)
+}
+
+///|
+test "key input embeds model versions top_k normalized question and fingerprint" {
+  let item = QAItem::{
+    id: "A-1", question: "  发布   窗口？ ", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二"], category: "A",
+  }
+  let k = make_key_input_for_model("m1", 4, item, "a.md#0:12345678")
+  assert_eq(k.model, "m1")
+  assert_eq(k.temperature, 0.0)
+  assert_eq(k.system_prompt_version, @prompt.SYSTEM_PROMPT_VERSION)
+  assert_eq(k.template_version, @prompt.PROMPT_TEMPLATE_VERSION)
+  assert_eq(k.top_k, 4)
+  assert_eq(k.question_normalized, "发布 窗口？")
+  assert_eq(k.retrieval_fingerprint, "a.md#0:12345678")
 }

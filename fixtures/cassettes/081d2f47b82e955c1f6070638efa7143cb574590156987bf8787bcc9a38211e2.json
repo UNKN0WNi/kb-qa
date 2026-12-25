@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "机器学习训练集群使用的是什么型号的 GPU？",
+    "retrieval_fingerprint": "corpus/ops-handbook/security.md:d3696b4e\ncorpus/ops-handbook/network.md:f9c7291f\ncorpus/ops-handbook/oncall.md:5a46b4d6\ncorpus/ops-handbook/capacity.md:23dcbaa7"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":3766,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

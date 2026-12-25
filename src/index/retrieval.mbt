@@ -20,7 +20,7 @@ pub fn comes_before(a : SearchHit, b : SearchHit) -> Bool {
 
 ///|
 pub fn module_summary() -> String {
-  "index: BM25 adapter slot (MoonRetrieve pending W0; fallback minimal BM25)"
+  "index: deterministic BM25 (k1=1.5, b=0.75) with explicit code-point tie-break"
 }
 
 ///|
@@ -303,21 +303,25 @@ pub fn search(index : Bm25Index, query : String, top_k : Int) -> Array[SearchHit
       hits.push(SearchHit::{ chunk_id: entry.doc.id, score: quantize_score(score) })
     }
   }
-  let sorted : Array[SearchHit] = []
+  // Decorate with cached code-point keys so tie-break comparisons never
+  // allocate char arrays, then sort once with the explicit comparator.
+  let keyed : Array[(SearchHit, Array[Int])] = []
   for h in hits {
-    let mut pos = sorted.length()
-    for i in 0..<sorted.length() {
-      if comes_before(h, sorted[i]) {
-        pos = i
-        break
-      }
-    }
-    sorted.insert(pos, h)
+    keyed.push((h, @textcmp.codepoint_key(h.chunk_id)))
   }
-  let limit = if top_k < sorted.length() { top_k } else { sorted.length() }
+  keyed.sort_by(fn(a, b) {
+    if a.0.score > b.0.score {
+      -1
+    } else if a.0.score < b.0.score {
+      1
+    } else {
+      @textcmp.compare_int_arrays(a.1, b.1)
+    }
+  })
+  let limit = if top_k < keyed.length() { top_k } else { keyed.length() }
   let out : Array[SearchHit] = []
   for i in 0..<limit {
-    out.push(sorted[i])
+    out.push(keyed[i].0)
   }
   out
 }

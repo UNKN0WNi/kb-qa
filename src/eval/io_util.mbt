@@ -2,7 +2,6 @@
 pub suberror EvalError {
   EvalIoError(String)
   EvalDataError(String)
-  EvalProviderError(String)
   EvalDrift(Array[String])
 }
 
@@ -26,7 +25,6 @@ pub fn EvalError::message(self : EvalError) -> String {
   match self {
     EvalIoError(m) => "I/O error: " + m
     EvalDataError(m) => "data error: " + m
-    EvalProviderError(m) => "provider error: " + m
     EvalDrift(diffs) => {
       let sb = StringBuilder()
       sb.write_string("manifest drift detected (run `kb ingest` explicitly to rebuild):")
@@ -69,7 +67,16 @@ pub async fn read_text(path : String) -> String raise EvalError {
   if !exists {
     raise EvalIoError("file not found: " + path)
   }
-  try @platform.read_text_file(path) catch { _ => raise EvalIoError("cannot read " + path) }
+  let text = try @platform.read_text_file(path) catch {
+    _ => raise EvalIoError("cannot read " + path)
+  }
+  // Strip a UTF-8 BOM if a platform reader preserves it; JSONL/JSON parsers
+  // must not fail on BOM-prefixed tracked fixtures.
+  if text.has_prefix("\u{FEFF}") {
+    String::from_array(text.to_array()[1:])
+  } else {
+    text
+  }
 }
 
 ///|

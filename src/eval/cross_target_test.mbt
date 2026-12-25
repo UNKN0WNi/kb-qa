@@ -35,3 +35,25 @@ test "cross-target chunk/index/verify snapshot" {
   assert_eq(th[0].chunk_id, "corpus/a.md#0")
   assert_eq(th[1].chunk_id, "corpus/b.md#0")
 }
+
+///|
+/// Cross-target consistency: prompt framing leaves ordinary evidence text
+/// byte-identical so raw-chunk quote verification succeeds on every target.
+test "cross-target prompt framing preserves raw evidence text" {
+  let content = "表达式 a >>> b 与 c <<< d 都是普通文本。"
+  let chunks = [
+    @prompt.PromptChunk::{ id: "corpus/x.md#0", heading_path: "X >>> Y", content },
+  ]
+  let user_prompt = @prompt.build_user_prompt("a >>> b 是什么？", chunks)
+  assert_true(user_prompt.contains(content))
+  let raw = "{\"refuse\":false,\"answer\":\"a >>> b\",\"citations\":[{\"id\":\"corpus/x.md#0\",\"quote\":\"表达式 a >>> b 与 c <<< d\"}]}"
+  let cands = [@verify.RetrievalContext::{ id: "corpus/x.md#0", content }]
+  let v = @verify.verify_model_output(raw, cands, @verify.strict_eval_policy())
+  assert_eq(v.quote_verified_count, 1)
+  assert_eq(v.final_refused, false)
+  assert_eq(v.valid_citation_ids, ["corpus/x.md#0"])
+  assert_eq(
+    @sha256.sha256_hex_string("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  )
+}

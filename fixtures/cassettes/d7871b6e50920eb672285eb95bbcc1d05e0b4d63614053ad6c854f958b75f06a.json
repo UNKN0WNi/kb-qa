@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "公司量子密钥分发实验的最新进展如何？",
+    "retrieval_fingerprint": "corpus/ops-handbook/security.md:d3696b4e\ncorpus/ops-handbook/backup.md:5a50d7c3\ncorpus/ops-handbook/data.md:1d0752cb\ncorpus/ops-handbook/incident.md:f32abdb1"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":3317,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

@@ -249,21 +249,24 @@ fn tidy_html_text(s : String) -> String {
   let chars = s.to_array()
   let lines : Array[String] = []
   let cur = StringBuilder()
+  let mut last_space = false
   let mut i = 0
   while i <= chars.length() {
     if i == chars.length() || chars[i] == '\n' {
       let line = cur.to_string().trim().to_owned()
       lines.push(line)
       cur.reset()
+      last_space = false
     } else {
       let ch = chars[i]
       if ch == ' ' || ch == '\t' || ch == '\u{00A0}' {
-        let sofar = cur.to_string()
-        if !sofar.is_empty() && !sofar.has_suffix(" ") {
+        if !cur.is_empty() && !last_space {
           cur.write_char(' ')
+          last_space = true
         }
       } else {
         cur.write_char(ch)
+        last_space = false
       }
     }
     i += 1
@@ -519,7 +522,12 @@ async fn scan_walk(
               _ => raise IoFailure("cannot read file " + rel)
             }
             let sha = @sha256.sha256_hex_bytes(raw)
-            let doc = make_document(rel, raw, kind)
+            let doc = try make_document(rel, raw, kind) catch {
+              e => {
+                skipped.push(SkippedFile::{ relpath: rel, reason: e.message() })
+                continue
+              }
+            }
             files.push(ScannedFile::{
               relpath: rel,
               source_sha256: sha,

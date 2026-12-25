@@ -44,7 +44,8 @@ AND (keyword_coverage >= 0.5)
 
 其中：
 
-- `refusal_correct`：仅在 `format_ok == true` 时成立；期望拒答时模型最终拒答，期望可回答时模型最终给出非拒答回答。格式解析失败即使被 fail-closed 映射为拒答，也**不算正确拒答**，不得进入 strict pass。
+- `refusal_correct`：仅在 `format_ok == true` 且非 `replay_miss` 时成立；期望拒答时模型最终拒答，期望可回答时模型最终给出非拒答回答。格式解析失败即使被 fail-closed 映射为拒答，也**不算正确拒答**，不得进入 strict pass。
+- `replay_miss`：缺失 cassette / provider 失败是独立状态（`format_ok = false` 但 `replay_miss = true`），不计正确拒答、不计 strict pass、不计误拒答、不计格式失败，只计入回放未命中红线。
 - `citation_precision >= 0.5` 是对“全引 Top-K”策略的封堵：例如 K=3、期望 1 条时全部引用得到 `P=1/3, R=1, F1=0.5`，不得因 F1 恰好 0.5 而通过。
 - 对期望拒答样本，`citation_f1` 的计算锁定如下规则：
   - 仅当 `format_ok == true` 且模型最终拒答、`raw_citations` 为空且 `expect_answerable == false` 时，`P = R = F1 = 1.0`；格式失败、带引用或期望可回答时一律 `P = R = F1 = 0.0`。
@@ -60,6 +61,13 @@ AND (keyword_coverage >= 0.5)
 | 回放未命中数 | `== 0` | `--replay=strict` 默认 |
 | manifest 漂移 | 无 | 有差异先失败，根本不进入模型评分 |
 
+### 3.1 质量 gate（full 组，与红线共同决定 `gate_passed`）
+
+| Gate | 阈值 | 备注 |
+|---|---|---|
+| strict pass rate | `>= 0.8` | full 组 40 条中至少 32 条严格通过 |
+| 可回答关键词覆盖率均值 | `>= 0.5` | 只统计 A+B（24 条）；C/D 空关键词的 1.0 不参与该 gate |
+
 ## 4. 聚合质量指标
 
 - **引用精确率 P**：对单条引用集合求交，再按问题平均（主口径为 macro / 单条平均）；宏平均**只统计可回答样本 A + B**，不得把拒答样本的 `F1 = 1.0` 混入抬高指标；报告中注明 `citation_scored_items`。
@@ -68,7 +76,7 @@ AND (keyword_coverage >= 0.5)
 - **证据可核验率**：全数据集中“通过证据关的引用条数 / 模型给出的引用总条数”；分母为 0 时报告为 `null` 并注明“无引用”，不伪造 1.0。
 - **真拒答率**：`C + D` 样本中 `format_ok && final_refused`（`refusal_correct`）的比例；格式失败不计。
 - **误拒答率**：`A + B` 样本中 `format_ok && final_refused` 的比例；格式失败同样不计入误拒答率。
-- **关键词覆盖率**：每条 `|answer 中出现的期望关键词| / |expect_keywords|` 的均值；空 `keywords` 记为 `1.0`（见 §2）；关键词匹配的大小写 / 归一化规则固定为 locale-independent。
+- **关键词覆盖率**：每条 `|answer 中出现的期望关键词| / |expect_keywords|` 的均值；空 `keywords` 记为 `1.0`（见 §2）；报告同时输出全样本均值与仅可回答 A+B 均值（`keyword_coverage_answerable_mean`），质量 gate 仅使用后者；关键词匹配的大小写 / 归一化规则固定为 locale-independent。
 - **端到端通过率 strict pass**：通过上述单条 strict pass 的样本比例；README 头条展示该数字与对应 commit hash / manifest hash。
 - **仅记录**：延迟 p50 / p95（回放模式含本地检索与校验开销，需注明测量口径）；token 用量（回放模式显示录制时保存的历史 token，并在表头写 `historical`）。
 
@@ -85,10 +93,9 @@ AND (keyword_coverage >= 0.5)
 
 ## 6. 跨端一致性测试口径
 
-- 固定 fixture manifest、固定问题、固定 Top-K、固定 cassette；
-- native、js、wasm-gc 分别输出 canonical JSON；
-- 对账项：chunk 清单、排序后的 `chunk_id` 数组、每个样本的拒答/越界/有效引用集合、strict pass 布尔值 **100% 严格相等**；
-- 分数仅在诊断输出中允许 `abs(a - b) <= 1e-9` 容差。
+- native 端运行完整 fixture manifest / 问题 / Top-K / cassette 的离线回归；
+- native、js、wasm-gc 三端共同运行纯逻辑内联快照（不依赖文件 I/O），固定内联 chunk 文本、问题、Top-K 与模型输出：核对 chunk id / content_sha8、排序后的 `chunk_id` 数组、每样本的拒答/越界/有效引用集合、strict pass 布尔值、prompt 框架保持原文、SHA-256 已知向量 **100% 严格相等**；
+- 分数仅在诊断输出中允许 `abs(a - b) <= 1e-9` 容差；文件与 live HTTP I/O 仅 native 可用，因此完整 fixture CLI 回归在 native 执行（CI 三端 `moon check`/`moon test` 仍覆盖全部纯逻辑包）。
 
 ## 7. 实现口径补充（MVP）
 
@@ -100,9 +107,9 @@ AND (keyword_coverage >= 0.5)
 - 引用越界与格式失败 redline 按 full 组统计；回放未命中按 full + B0 + B1 + B2 总和统计；B1 的宽口径原始引用统计单独报告，不进入主 gate。
 - B2 组的引用 id 为文档 relpath，`expect_citations` 仍使用 chunk 逻辑 id，因此 B2 在可回答样本上的引用 P/R/F1 为 0，strict pass 只可能通过拒答类样本；这体现文档级定位无法满足 chunk 级引用契约。
 - Fixture cassette 由确定性抽取式 oracle 生成（full/B0/B2 使用 `kb-fixture-oracle-v1`，B1 raw 使用 `kb-fixture-oracle-v1-raw`），属于合成回归 fixture，不代表真实模型质量。`--replay=record` 为补录语义：已有 cassette 复用，仅缺失项调用 live 并落盘。
-- Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v2`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
+- Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v3`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
 - 报告中 token 字段在回放模式下标注 historical；延迟 p50/p95 使用 nearest-rank，包含本地检索与校验开销，仅作记录不进入 gate。
-- 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言。
+- 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言（chunk id/内容哈希/Top-K 顺序/prompt 原文保持/四道校验结论/SHA-256 已知向量）。
 
 ## 8. 数据集前置校验与统计口径（第二轮评审）
 
@@ -110,4 +117,13 @@ AND (keyword_coverage >= 0.5)
 - `keywords` 解析前先 trim，trim 后必须非空且唯一。
 - 真拒答率 = `C+D` 中 `format_ok && final_refused`（`refusal_correct`）比例；误拒答率 = `A+B` 中 `format_ok && final_refused` 比例；格式解析失败不计入二者。
 - Cassette 内容 key 必须与文件名一致（`load_cassette` 强制校验）；Live/Record 必须满足 `LLM_MODEL == key_input.model`；`verify-cassette` 校验模型允许列表、prompt/template 版本、`top_k`、检索指纹以及 QA×各组期望 key 集合完整性。
-- Prompt 上下文对 `<<<`/`>>>` 做转义（模板版本 `user-cite-template-v2`）；证据关最小长度 8 码点；拒绝小数形式整数。
+- Prompt 上下文仅中和精确框架标记 token（模板版本 `user-cite-template-v3`），普通证据文本（如 `a >>> b`）保持原样；证据关最小长度 8 码点；拒绝小数形式整数。
+
+## 9. 第三轮评审口径补齐
+
+- 质量 gate 与红线 gate 共同决定 `gate_passed` 和 `kb eval` 退出码；报告 JSON 输出 `quality_gates`，Markdown 输出质量 gate 表与 `keyword coverage (A+B)` 列。
+- replay miss 独立语义：miss 不计正确拒答/strict pass/误拒答/格式失败；单条 provider 失败记为 miss 并继续生成完整报告。
+- B1 raw filter：B1 的 strict pass 不因 `out_of_scope_count` 重复扣分（越界单独报告），其余指标仍按原始引用计分。
+- Manifest 解析严格化：拒绝小数/越界整数、重复文件/chunk、错误 relpath/index 连续性/行号区间/字节区间，并重算规范清单哈希对账。
+- `--replay=record` 必须显式 `--cassettes <dir>`；live 要求 https、60s 超时与最多 3 次瞬时重试。
+- 分块规则变更升 `CHUNKING_VERSION = v3`；fixture cassette 对应模板 `user-cite-template-v3`；README/报告数字只能绑定当前 manifest hash 与对应 commit，且明确标注 fixture 消融为合成 oracle，不是真实模型质量评测。

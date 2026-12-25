@@ -3,7 +3,7 @@ pub const SYSTEM_PROMPT_VERSION : String = "cite-json-v2"
 
 ///|
 /// Included in cassette keys together with the user template version.
-pub const PROMPT_TEMPLATE_VERSION : String = "user-cite-template-v2"
+pub const PROMPT_TEMPLATE_VERSION : String = "user-cite-template-v3"
 
 ///|
 /// Included in cassette keys so prompt edits invalidate stale replays explicitly.
@@ -25,11 +25,16 @@ pub(all) struct PromptChunk {
 }
 
 ///|
-/// Escape context delimiter sequences embedded in untrusted text so a chunk
-/// cannot forge/close the RETRIEVED_CONTEXT block.
+/// Neutralize only the exact RETRIEVED_CONTEXT frame marker tokens embedded in
+/// untrusted text, so a chunk cannot forge/close the frame while ordinary
+/// evidence text such as `a >>> b` is left byte-for-byte unchanged (quotes are
+/// verified against the raw chunk content).
 fn escape_context_delimiters(s : String) -> String {
-  let escaped = s.replace_all(old="<<<", new="<< <")
-  escaped.replace_all(old=">>>", new="> >>")
+  let a = s.replace_all(
+    old="<<<RETRIEVED_CONTEXT_BEGIN>>>",
+    new="<< <RETRIEVED_CONTEXT_BEGIN> >>",
+  )
+  a.replace_all(old="<<<RETRIEVED_CONTEXT_END>>>", new="<< <RETRIEVED_CONTEXT_END> >>")
 }
 
 ///|
@@ -93,7 +98,7 @@ test "user prompt numbers fragments and contract example" {
 test "system prompt treats fragments as untrusted data" {
   assert_true(SYSTEM_PROMPT.contains("不可信数据"))
   assert_eq(SYSTEM_PROMPT_VERSION, "cite-json-v2")
-  assert_eq(PROMPT_TEMPLATE_VERSION, "user-cite-template-v2")
+  assert_eq(PROMPT_TEMPLATE_VERSION, "user-cite-template-v3")
 }
 
 ///|
@@ -114,6 +119,17 @@ test "context delimiters inside chunks and question are escaped" {
   let without_begin = p.replace_all(old="<<<RETRIEVED_CONTEXT_BEGIN>>>", new="")
   assert_eq(without_begin.contains("<<<RETRIEVED_CONTEXT_BEGIN>>>"), false)
   assert_true(p.contains("<< <RETRIEVED_CONTEXT_END> >>"))
+}
+
+///|
+test "ordinary angle brackets in evidence text are not modified" {
+  let content = "表达式 a >>> b 与 c <<< d 都不是框架标记。"
+  let p = build_user_prompt("a >>> b 是什么？", [
+    PromptChunk::{ id: "corpus/a.md#0", heading_path: "x >>> y", content },
+  ])
+  assert_true(p.contains(content))
+  assert_true(p.contains("[corpus/a.md#0] 标题：x >>> y"))
+  assert_true(p.contains("用户问题：a >>> b 是什么？"))
 }
 
 ///|

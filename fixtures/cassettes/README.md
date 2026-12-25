@@ -12,12 +12,12 @@
 每个 cassette 文件包含：
 
 - `key_version`：key 结构版本（当前为 1）；
-- `key_input`：参与哈希的规范化字段（`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v2`）、`top_k`、`question_normalized`、`retrieval_fingerprint`）；`retrieval_fingerprint` 为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`）；
+- `key_input`：参与哈希的规范化字段（`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v3`）、`top_k`、`question_normalized`、`retrieval_fingerprint`）；`retrieval_fingerprint` 为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`）；
 - `response`：模型原始文本响应、历史 token 用量、录制时间、provider 与 model。
 
 原则：
 
 1. `kb verify-cassette` 重算 `sha256(canonical_json(key_input))` 并与文件名对账；`--check-retrieval` 还会校验 `retrieval_fingerprint` 是否与当前 Top-K 检索结果一致。
-2. `--replay=strict` 未命中直接失败并列出缺失 key；**绝不静默联网补录**。`--replay=record` 只对缺失 key 调用 live 后落盘，已有 cassette 复用。
+2. `--replay=strict` 未命中直接失败并列出缺失 key；**绝不静默联网补录**。`--replay=record` 必须显式传 `--cassettes <dir>`，只对缺失 key 调用 live 后落盘，已有 cassette 复用而不重录，绝不会隐式写入本默认目录。
 3. cassette 不能代替引用校验；回放内容仍要过四道校验。
-4. 语料或分块规则变化后需显式重建 manifest 并重新生成 cassette；`kb eval` 的 manifest 漂移检查会先于评分中止。
+4. 语料或分块规则变化后需显式重建 manifest 并重新生成 cassette；`kb eval` 的 manifest 漂移检查会先于评分中止。提示词/模板规则变化必须同步提升 `system_prompt_version` / `template_version`（当前 system `cite-json-v2`、template `user-cite-template-v3`），否则旧 key 仍可能被回放。

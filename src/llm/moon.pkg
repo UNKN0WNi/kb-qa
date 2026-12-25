@@ -2,6 +2,7 @@
 import {
   "unkn0wni/kb-qa/src/sha256",
   "moonbitlang/core/json",
+  "moonbitlang/core/async",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "unkn0wni/kb-qa/src/platform",

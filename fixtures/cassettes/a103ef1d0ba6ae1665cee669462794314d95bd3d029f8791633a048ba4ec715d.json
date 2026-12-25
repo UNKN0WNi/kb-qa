@@ -1,0 +1,19 @@
+{
+  "key_version": 1,
+  "key_input": {
+    "model": "kb-fixture-oracle-v1",
+    "temperature": 0,
+    "system_prompt_version": "cite-json-v2",
+    "template_version": "user-cite-template-v3",
+    "top_k": 4,
+    "question_normalized": "本年度春节变更冻结期的具体起止日期是哪几天？",
+    "retrieval_fingerprint": "corpus/ops-handbook/change.md:66addc73\ncorpus/ops-handbook/incident.md:f32abdb1\ncorpus/ops-handbook/oncall.md:5a46b4d6\ncorpus/ops-handbook/backup.md:5a50d7c3"
+  },
+  "response": {
+    "text": "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}","input_tokens":3173,
+    "output_tokens": 20,
+    "recorded_at": "2026-01-01T00:00:00Z",
+    "provider": "fixture-extractive-oracle",
+    "model": "kb-fixture-oracle-v1"
+  }
+}

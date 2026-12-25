@@ -1,6 +1,6 @@
 ///|
 /// Bump whenever chunk boundaries or context-prefix rules change.
-pub const CHUNKING_VERSION : String = "v2"
+pub const CHUNKING_VERSION : String = "v3"
 
 ///|
 /// Coordinates for human-verifiable citation lookup.
@@ -310,13 +310,30 @@ fn split_range(
     if overlap <= 0 {
       s = e
     } else {
+      // Walk backwards accumulating approx tokens (not raw characters):
+      // non-ASCII characters cost 1 token, ASCII alnum runs cost ceil(run/4).
       let mut back = e
       let mut ov = 0
-      while back > win_start + 1 && ov < overlap {
-        back -= 1
-        if !is_ws_char(chars[back]) {
-          ov += 1
+      let mut run = 0
+      while back > win_start + 1 {
+        let c = chars[back - 1]
+        let mut add = 0
+        if is_ascii_alnum(c) {
+          run += 1
+          if run % 4 == 1 {
+            add = 1
+          }
+        } else if !is_ws_char(c) && c.to_int() >= 128 {
+          run = 0
+          add = 1
+        } else {
+          run = 0
         }
+        if add > 0 && ov + add > overlap {
+          break
+        }
+        ov += add
+        back -= 1
       }
       let next = if back > win_start { back } else { e }
       s = if next > s { next } else { e }
@@ -510,26 +527,67 @@ fn chunk_plain_into(
 }
 
 ///|
+/// Parse a fence line: up to 3 leading spaces, 3+ identical ` or ~ chars.
+/// Returns (fence_char, fence_length, only_trailing_whitespace).
+fn fence_info(text : String) -> (Char, Int, Bool)? {
+  let chars = text.to_array()
+  let n = chars.length()
+  let mut i = 0
+  while i < n && i < 3 && chars[i] == ' ' {
+    i += 1
+  }
+  if i >= n {
+    return None
+  }
+  let ch = chars[i]
+  if ch != '`' && ch != '~' {
+    return None
+  }
+  let start = i
+  while i < n && chars[i] == ch {
+    i += 1
+  }
+  let len = i - start
+  if len < 3 {
+    return None
+  }
+  let mut only_ws = true
+  while i < n {
+    let c = chars[i]
+    if c != ' ' && c != '\t' && c != '\r' {
+      only_ws = false
+      break
+    }
+    i += 1
+  }
+  Some((ch, len, only_ws))
+}
+
+///|
 fn chunk_markdown_internal(relpath : String, text : String) -> Array[Chunk] {
   let chars = text.to_array()
   let lines = split_lines(chars)
   let prefix_bytes = utf8_prefix(chars)
   let chunks : Array[Chunk] = []
   let mut has_heading = false
-  let mut in_fence_scan = false
-  let mut fence_scan = ""
+  let mut scan_in_fence = false
+  let mut scan_char = '`'
+  let mut scan_len = 3
   for line in lines {
-    let trimmed = line.text.trim().to_owned()
-    if trimmed.has_prefix("```") || trimmed.has_prefix("~~~") {
-      if !in_fence_scan {
-        in_fence_scan = true
-        fence_scan = trimmed[:3].to_owned()
-      } else if trimmed.has_prefix(fence_scan) {
-        in_fence_scan = false
+    match fence_info(line.text) {
+      Some((ch, len, only_ws)) => {
+        if !scan_in_fence {
+          scan_in_fence = true
+          scan_char = ch
+          scan_len = len
+        } else if ch == scan_char && len >= scan_len && only_ws {
+          scan_in_fence = false
+        }
+        continue
       }
-      continue
+      None => ()
     }
-    if !in_fence_scan {
+    if !scan_in_fence {
       match parse_heading(line.text) {
         Some(_) => {
           has_heading = true
@@ -547,23 +605,27 @@ fn chunk_markdown_internal(relpath : String, text : String) -> Array[Chunk] {
   let mut cur_path = ""
   let mut cur_lines : Array[Line] = []
   let mut in_fence = false
-  let mut fence_marker = ""
+  let mut fence_char = '`'
+  let mut fence_len = 3
+  let mut seen_heading = false
   let mut in_title_preamble = false
   for line in lines {
-    let trimmed = line.text.trim().to_owned()
-    let is_fence = trimmed.has_prefix("```") || trimmed.has_prefix("~~~")
-    if is_fence {
-      if !in_fence {
-        in_fence = true
-        fence_marker = trimmed[:3].to_owned()
-      } else if trimmed.has_prefix(fence_marker) {
-        in_fence = false
-        fence_marker = ""
+    let fence = fence_info(line.text)
+    match fence {
+      Some((ch, len, only_ws)) => {
+        if !in_fence {
+          in_fence = true
+          fence_char = ch
+          fence_len = len
+          cur_lines.push(line)
+          continue
+        } else if ch == fence_char && len >= fence_len && only_ws {
+          in_fence = false
+          cur_lines.push(line)
+          continue
+        }
       }
-      if has_heading {
-        cur_lines.push(line)
-      }
-      continue
+      None => ()
     }
     let heading = if in_fence { None } else { parse_heading(line.text) }
     match heading {
@@ -577,20 +639,28 @@ fn chunk_markdown_internal(relpath : String, text : String) -> Array[Chunk] {
         }
         stack.push((level, title))
         cur_path = stack_path(stack)
-        in_title_preamble = level == 1
+        // Only a document's first level-1 title may own a preamble blockquote;
+        // a later H1 must not swallow blockquotes that are real evidence.
+        in_title_preamble = !seen_heading && level == 1
+        seen_heading = true
       }
       None => {
         let t = line.text.trim().to_owned()
-        // Only skip document-level preamble blockquotes right after a level-1
-        // title and before its first body line; later blockquotes are evidence.
-        if in_title_preamble {
+        if !seen_heading {
+          // Pre-heading body is kept (with empty heading_path); only blank
+          // lines and blockquotes before the first heading are title preamble.
           if t.is_empty() || t.has_prefix(">") {
             continue
-          } else {
-            in_title_preamble = false
           }
-        }
-        if cur_path != "" || stack.length() > 0 {
+          cur_lines.push(line)
+        } else {
+          if in_title_preamble {
+            if t.is_empty() || t.has_prefix(">") {
+              continue
+            } else {
+              in_title_preamble = false
+            }
+          }
           cur_lines.push(line)
         }
       }
@@ -709,5 +779,51 @@ test "heading closing hashes need preceding whitespace" {
 
 ///|
 test "chunking version is bumped for boundary rule changes" {
-  assert_eq(CHUNKING_VERSION, "v2")
+  assert_eq(CHUNKING_VERSION, "v3")
+}
+
+///|
+test "fence matching requires same char and at least opening length" {
+  let text = "# T\n\n## S\n\n````\n```\n# not a heading\n```\n````\n\n正文\n"
+  let chunks = chunk_markdown("f.md", text)
+  assert_eq(chunks.length(), 1)
+  assert_eq(chunks[0].meta.heading_path, "T > S")
+  assert_true(chunks[0].content.contains("# not a heading"))
+  assert_true(chunks[0].content.contains("正文"))
+}
+
+///|
+test "pre-heading body is kept as an empty-heading chunk" {
+  let text = "前言段落\n\n# T\n\n正文\n"
+  let chunks = chunk_markdown("p.md", text)
+  assert_eq(chunks.length(), 2)
+  assert_eq(chunks[0].meta.heading_path, "")
+  assert_eq(chunks[0].content, "前言段落")
+  assert_eq(chunks[1].meta.heading_path, "T")
+  assert_eq(chunks[1].content, "正文")
+}
+
+///|
+test "later level-1 heading does not drop following blockquotes" {
+  let text = "# 一\n\n正文一\n\n# 二\n\n> 引用保留\n"
+  let chunks = chunk_markdown("q.md", text)
+  assert_eq(chunks.length(), 2)
+  assert_eq(chunks[0].content, "正文一")
+  assert_eq(chunks[1].meta.heading_path, "二")
+  assert_true(chunks[1].content.contains("引用保留"))
+}
+
+///|
+test "window overlap counts approximate tokens not non-whitespace chars" {
+  let line = "abcdefghij ".repeat(400)
+  let chars = line.to_array()
+  let ranges = split_range(chars, 0, chars.length(), 400, 50)
+  assert_true(ranges.length() > 1)
+  let r1 = ranges[0]
+  let r2 = ranges[1]
+  assert_true(r2.start < r1.end)
+  let overlap_tokens = count_tokens_chars(chars, r2.start, r1.end)
+  assert_true(overlap_tokens <= 50)
+  // 50 tokens of ASCII words is far more than 50 characters.
+  assert_true(r1.end - r2.start > 60)
 }

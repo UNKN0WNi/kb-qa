@@ -65,6 +65,21 @@ pub fn f1_from_pr(precision : Double, recall : Double) -> Double {
 }
 
 ///|
+/// Quality gates (main full pipeline): strict pass rate and answerable (A+B)
+/// keyword coverage must clear explicit floors, so a pipeline that cites the
+/// right chunks but answers wrong (or refuses everything) cannot pass the gate.
+pub const MIN_STRICT_PASS_RATE : Double = 0.8
+
+///|
+pub const MIN_ANSWERABLE_KEYWORD_COVERAGE : Double = 0.5
+
+///|
+pub fn quality_gates_pass(metrics : GroupMetrics) -> Bool {
+  metrics.strict_pass_rate >= MIN_STRICT_PASS_RATE &&
+  metrics.keyword_coverage_answerable_mean >= MIN_ANSWERABLE_KEYWORD_COVERAGE
+}
+
+///|
 pub fn module_summary() -> String {
   "eval: 4 redlines, P/R/F1, separate refusal rates, strict pass, B0/B1/B2 ablations"
 }
@@ -105,4 +120,44 @@ test "locked refusal scoring rejects format failures" {
   assert_eq(locked_refusal_scores(false, true, 0, false), (0.0, 0.0, 0.0))
   assert_eq(locked_refusal_scores(true, true, 1, false), (0.0, 0.0, 0.0))
   assert_eq(locked_refusal_scores(true, true, 0, true), (0.0, 0.0, 0.0))
+}
+
+///|
+fn metrics_with_quality(strict_pass_rate : Double, kw_ab : Double) -> GroupMetrics {
+  GroupMetrics::{
+    total: 10,
+    strict_pass_count: 0,
+    strict_pass_rate,
+    citation_scored_items: 10,
+    precision_mean: 0.0,
+    recall_mean: 0.0,
+    f1_mean: 0.0,
+    evidence_verified_total: 0,
+    raw_citations_total: 0,
+    evidence_verifiable_rate: None,
+    true_refusal_count: 0,
+    true_refusal_total: 0,
+    true_refusal_rate: 0.0,
+    false_refusal_count: 0,
+    false_refusal_total: 0,
+    false_refusal_rate: 0.0,
+    keyword_coverage_mean: 0.0,
+    keyword_coverage_answerable_mean: kw_ab,
+    format_failure_count: 0,
+    format_failure_rate: 0.0,
+    out_of_scope_total: 0,
+    replay_miss_count: 0,
+    input_tokens_total: None,
+    output_tokens_total: None,
+    tokens_historical: false,
+    latency_p50_ms: 0,
+    latency_p95_ms: 0,
+  }
+}
+
+///|
+test "quality gates require both strict pass rate and answerable keyword coverage" {
+  assert_true(quality_gates_pass(metrics_with_quality(0.8, 0.5)))
+  assert_eq(quality_gates_pass(metrics_with_quality(0.799, 0.5)), false)
+  assert_eq(quality_gates_pass(metrics_with_quality(0.8, 0.499)), false)
 }

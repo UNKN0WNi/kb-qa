@@ -135,6 +135,10 @@ fn metrics_to_json(m : GroupMetrics, indent : String) -> String {
   sb.write_string(jnum(m.keyword_coverage_mean))
   sb.write_string(",\n")
   sb.write_string(inner)
+  sb.write_string("\"keyword_coverage_answerable_mean\": ")
+  sb.write_string(jnum(m.keyword_coverage_answerable_mean))
+  sb.write_string(",\n")
+  sb.write_string(inner)
   sb.write_string("\"format_failure_count\": ")
   sb.write_string(m.format_failure_count.to_string())
   sb.write_string(",\n")
@@ -385,6 +389,22 @@ pub fn report_to_json(r : EvalReport) -> String {
   sb.write_string("    \"max_format_failure_rate\": ")
   sb.write_string(jnum(MAX_FORMAT_FAILURE_RATE))
   sb.write_string("\n  },\n")
+  sb.write_string("  \"quality_gates\": {\n")
+  sb.write_string("    \"strict_pass_rate\": ")
+  sb.write_string(jnum(r.full.metrics.strict_pass_rate))
+  sb.write_string(",\n")
+  sb.write_string("    \"min_strict_pass_rate\": ")
+  sb.write_string(jnum(MIN_STRICT_PASS_RATE))
+  sb.write_string(",\n")
+  sb.write_string("    \"answerable_keyword_coverage_mean\": ")
+  sb.write_string(jnum(r.full.metrics.keyword_coverage_answerable_mean))
+  sb.write_string(",\n")
+  sb.write_string("    \"min_answerable_keyword_coverage\": ")
+  sb.write_string(jnum(MIN_ANSWERABLE_KEYWORD_COVERAGE))
+  sb.write_string(",\n")
+  sb.write_string("    \"passed\": ")
+  sb.write_string(jbool(quality_gates_pass(r.full.metrics)))
+  sb.write_string("\n  },\n")
   sb.write_string("  \"groups\": {\n")
   sb.write_string("    \"full\": ")
   sb.write_string(group_to_json(r.full, "    "))
@@ -506,6 +526,8 @@ fn group_row(g : GroupResult) -> String {
   ") | " +
   fmt_pct(m.keyword_coverage_mean) +
   " | " +
+  fmt_pct(m.keyword_coverage_answerable_mean) +
+  " | " +
   fmt_pct(m.format_failure_rate) +
   " | " +
   m.out_of_scope_total.to_string() +
@@ -532,7 +554,18 @@ pub fn report_to_markdown(r : EvalReport) -> String {
   sb.write_string("`\n")
   sb.write_string("- replay mode: `")
   sb.write_string(r.replay_mode)
-  sb.write_string("` (offline cassettes; no network or API key for strict replay)\n")
+  sb.write_string("`")
+  let mode_note = if r.replay_mode == "strict" || r.replay_mode == "replay-record" {
+    " (offline cassettes; no network or API key for strict replay)"
+  } else if r.replay_mode == "record" {
+    " (fill-missing record mode; existing cassettes reused, missing keys requested from live)"
+  } else if r.replay_mode == "live" {
+    " (live network calls; not reproducible offline)"
+  } else {
+    ""
+  }
+  sb.write_string(mode_note)
+  sb.write_string("\n")
   sb.write_string("- top_k: ")
   sb.write_string(r.top_k.to_string())
   sb.write_string("\n")
@@ -580,12 +613,32 @@ pub fn report_to_markdown(r : EvalReport) -> String {
     jbool(!r.redlines.manifest_drift) +
     " |\n\n",
   )
-  sb.write_string("## Quality metrics and ablations\n\n")
+  sb.write_string("## Quality gates (full pipeline)\n\n")
+  sb.write_string("| gate | observed | threshold | pass |\n|---|---|---|---|\n")
   sb.write_string(
-    "| group | strict pass | P (macro) | R (macro) | F1 (macro) | evidence verifiable | true refusal (C+D) | false refusal (A+B) | keyword coverage | format fail | out-of-scope | replay miss | p50 ms | p95 ms | tokens in/out |\n",
+    "| strict pass rate (full) | " +
+    fmt_pct(r.full.metrics.strict_pass_rate) +
+    " | >= " +
+    fmt_pct(MIN_STRICT_PASS_RATE) +
+    " | " +
+    jbool(r.full.metrics.strict_pass_rate >= MIN_STRICT_PASS_RATE) +
+    " |\n",
   )
   sb.write_string(
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+    "| answerable keyword coverage (A+B, full) | " +
+    fmt_pct(r.full.metrics.keyword_coverage_answerable_mean) +
+    " | >= " +
+    fmt_pct(MIN_ANSWERABLE_KEYWORD_COVERAGE) +
+    " | " +
+    jbool(r.full.metrics.keyword_coverage_answerable_mean >= MIN_ANSWERABLE_KEYWORD_COVERAGE) +
+    " |\n\n",
+  )
+  sb.write_string("## Quality metrics and ablations\n\n")
+  sb.write_string(
+    "| group | strict pass | P (macro) | R (macro) | F1 (macro) | evidence verifiable | true refusal (C+D) | false refusal (A+B) | keyword coverage (all) | keyword coverage (A+B) | format fail | out-of-scope | replay miss | p50 ms | p95 ms | tokens in/out |\n",
+  )
+  sb.write_string(
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
   )
   sb.write_string(group_row(r.full) + "\n")
   sb.write_string(group_row(r.b0) + "\n")
@@ -598,6 +651,8 @@ pub fn report_to_markdown(r : EvalReport) -> String {
   sb.write_string("- P/R/F1 macro means are computed over answerable items (A+B) only; refusal items are not mixed in.\n")
   sb.write_string("- Replay token counts are historical values recorded in cassettes; latency includes local retrieval and verification overhead.\n")
   sb.write_string("- Evidence verifiable rate denominator is zero -> n/a (no citations), never faked as 1.0.\n")
+  sb.write_string("- keyword coverage (all) includes refusal categories whose empty keywords are vacuously 1.0; the quality gate uses answerable-only (A+B) keyword coverage.\n")
+  sb.write_string("- Replay misses are reported separately; they are never counted as correct refusals, strict passes, format failures, or false refusals.\n")
   sb.write_string("- B2 treats whole documents as retrieval/prompt units (doc-level citation ids), so chunk-level expected ids do not match.\n")
   sb.to_string()
 }
@@ -644,4 +699,45 @@ test "report json and markdown share the same report" {
   assert_true(json.contains("\"groups\""))
   assert_true(md.contains("## Redline gates"))
   assert_true(md.contains("| full |"))
+}
+
+///|
+test "report exposes answerable keyword mean and quality gates" {
+  let item_ans = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二", "10:00"], category: "A",
+  }
+  let a = score_item("full", item_ans, false, "k", true, false, false, "", 0, 1, 1, ["a.md#0"], "发布", None, None, true, 1)
+  let m = aggregate_items([a])
+  let g = GroupResult::{ group: "full", metrics: m, items: [a] }
+  let status = RedlineStatus::{
+    out_of_scope_citations: 0,
+    format_failure_rate: 0.0,
+    replay_misses: 0,
+    manifest_drift: false,
+  }
+  let r = EvalReport::{
+    model: "m",
+    b1_model: "m-raw",
+    top_k: 4,
+    replay_mode: "strict",
+    qa_count: 1,
+    manifest_chunking_version: "v3",
+    manifest_chunk_manifest_sha256: "abc",
+    full: g,
+    b0: g,
+    b1: g,
+    b2: g,
+    redlines: status,
+    gate_passed: false,
+    manifest_drift_detected: false,
+    b1_note: "note",
+  }
+  let json = report_to_json(r)
+  assert_true(json.contains("\"keyword_coverage_answerable_mean\": 0"))
+  assert_true(json.contains("\"quality_gates\""))
+  assert_true(json.contains("\"passed\": false"))
+  let md = report_to_markdown(r)
+  assert_true(md.contains("## Quality gates"))
+  assert_true(md.contains("keyword coverage (A+B)"))
 }

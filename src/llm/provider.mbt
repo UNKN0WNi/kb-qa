@@ -469,12 +469,17 @@ pub fn parse_cassette_json_for_key(
 
 ///|
 pub fn cassette_path(dir : String, key : String) -> String {
+  if dir == "/" || dir == "\\" {
+    return dir + key + ".json"
+  }
   let mut d = dir
   while d.has_suffix("/") || d.has_suffix("\\") {
     d = d[:d.length() - 1].to_owned()
   }
   if d.is_empty() {
     key + ".json"
+  } else if d == "/" || d == "\\" {
+    d + key + ".json"
   } else {
     d + "/" + key + ".json"
   }
@@ -612,7 +617,7 @@ pub(all) struct CompletionResult {
 }
 
 ///|
-pub enum CompletionOutcome {
+pub(all) enum CompletionOutcome {
   Hit(CompletionResult)
   Miss(String)
 }
@@ -637,6 +642,12 @@ async fn call_live(
   user_prompt : String,
 ) -> CompletionResult raise LlmError {
   let url = chat_completions_url(config.base_url)
+  if !url.has_prefix("https://") {
+    raise LiveNotConfigured(
+      "LLM_BASE_URL must use https:// so the bearer token is never sent over plaintext: " +
+      config.base_url,
+    )
+  }
   let msgs = @json.Json::array([
     @json.Json::object({
       "role": @json.Json::string("system"),
@@ -653,13 +664,42 @@ async fn call_live(
     "stream": @json.Json::boolean(false),
     "messages": msgs,
   })
-  let response = try @platform.http_post_json(url, body, config.api_key) catch {
-    _ => raise HttpFailure("request to " + url + " failed")
+  // Bounded retry for transient transport failures and retryable HTTP status
+  // (429 / 5xx). Each request has a platform-level timeout.
+  let mut attempt = 0
+  let mut final_response : @platform.HttpResult? = None
+  let mut last_failure = "request to " + url + " failed"
+  while attempt < 3 && final_response is None {
+    attempt += 1
+    let resp_opt : @platform.HttpResult? = try {
+      Some(@platform.http_post_json(url, body, config.api_key))
+    } catch {
+      _ => None
+    }
+    match resp_opt {
+      Some(resp) => {
+        if resp.code >= 200 && resp.code < 300 {
+          final_response = Some(resp)
+        } else if (resp.code == 429 || resp.code >= 500) && attempt < 3 {
+          last_failure = "HTTP " + resp.code.to_string() + ": " + resp.body_text[:300].to_owned()
+          @async.pause()
+        } else {
+          raise ApiError("HTTP " + resp.code.to_string() + ": " + resp.body_text[:500].to_owned())
+        }
+      }
+      None => {
+        last_failure = "request to " + url + " failed"
+        if attempt < 3 {
+          @async.pause()
+        }
+      }
+    }
+  }
+  let response = match final_response {
+    Some(r) => r
+    None => raise HttpFailure(last_failure)
   }
   let text = response.body_text
-  if response.code < 200 || response.code >= 300 {
-    raise ApiError("HTTP " + response.code.to_string() + ": " + text[:500].to_owned())
-  }
   let parsed = @json.parse(text, reject_duplicate_keys=true) catch {
     _ => raise ApiError("response is not JSON")
   }
@@ -1017,4 +1057,11 @@ test "live model mismatch is rejected before recording" {
     _ => caught2 = true
   }
   assert_eq(caught2, false)
+}
+
+///|
+test "cassette path preserves unix root" {
+  assert_eq(cassette_path("/", "abc"), "/abc.json")
+  assert_eq(cassette_path("dir/", "abc"), "dir/abc.json")
+  assert_eq(cassette_path("", "abc"), "abc.json")
 }

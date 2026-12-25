@@ -48,6 +48,7 @@ pub struct GroupMetrics {
   false_refusal_total : Int
   false_refusal_rate : Double
   keyword_coverage_mean : Double
+  keyword_coverage_answerable_mean : Double
   format_failure_count : Int
   format_failure_rate : Double
   out_of_scope_total : Int
@@ -129,7 +130,8 @@ pub fn score_item(
   latency_ms : Int,
 ) -> ItemResult {
   let expected_ids = item.expect_citations
-  let refusal_correct = format_ok && (if item.expect_answerable {
+  let answer_valid = format_ok && !replay_miss
+  let refusal_correct = answer_valid && (if item.expect_answerable {
     !final_refused
   } else {
     final_refused
@@ -141,7 +143,7 @@ pub fn score_item(
     // Locked rule: 1.0 only for a well-formed correct refusal with zero
     // raw citations; format failures are never refusal credit.
     let (p, r, f) = locked_refusal_scores(
-      format_ok,
+      answer_valid,
       final_refused,
       raw_citation_count,
       item.expect_answerable,
@@ -169,13 +171,15 @@ pub fn score_item(
     f1 = f1_from_pr(precision, recall)
   }
   let kcov = keyword_coverage(answer, item.keywords)
-  let passed = strict_pass(
-    refusal_correct,
-    out_of_scope_count,
-    f1,
-    precision,
-    kcov,
-  )
+  // B1 is the raw unverified baseline: out-of-scope is reported separately and
+  // does not additionally disqualify its raw strict-pass comparison.
+  let out_for_pass = if group == "b1" {
+    0
+  } else {
+    out_of_scope_count
+  }
+  let passed = !replay_miss &&
+    strict_pass(refusal_correct, out_for_pass, f1, precision, kcov)
   ItemResult::{
     group,
     id: item.id,
@@ -233,6 +237,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
   let mut sum_r = 0.0
   let mut sum_f1 = 0.0
   let mut sum_kw = 0.0
+  let mut sum_kw_ab = 0.0
   let mut evidence_verified_total = 0
   let mut raw_citations_total = 0
   let mut true_refusal_count = 0
@@ -257,6 +262,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
       sum_p += it.precision
       sum_r += it.recall
       sum_f1 += it.f1
+      sum_kw_ab += it.keyword_coverage
     }
     sum_kw += it.keyword_coverage
     evidence_verified_total += it.quote_verified_count
@@ -268,11 +274,11 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
       }
     } else {
       false_refusal_total += 1
-      if it.final_refused && it.format_ok {
+      if it.final_refused && it.format_ok && !it.replay_miss {
         false_refusal_count += 1
       }
     }
-    if !it.format_ok {
+    if !it.format_ok && !it.replay_miss {
       format_failure_count += 1
     }
     out_of_scope_total += it.out_of_scope_count
@@ -339,6 +345,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
     false_refusal_total,
     false_refusal_rate: false_rate,
     keyword_coverage_mean: sum_kw / nf,
+    keyword_coverage_answerable_mean: sum_kw_ab / cf,
     format_failure_count,
     format_failure_rate: format_failure_count.to_double() / nf,
     out_of_scope_total,
@@ -481,4 +488,62 @@ test "refusal rate aggregates exclude format failures" {
   let mr = aggregate_items([refused_a])
   assert_eq(mr.false_refusal_count, 1)
   assert_eq(mr.false_refusal_rate, 1.0)
+}
+
+///|
+test "replay miss never counts as refusal credit strict pass or format failure" {
+  let item_a = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二"], category: "A",
+  }
+  let item_c = QAItem::{
+    id: "C-1", question: "q", expect_answerable: false,
+    expect_citations: [], keywords: [], category: "C",
+  }
+  let miss_a = score_item("full", item_a, true, "k", false, false, true, "replay_miss", 0, 0, 0, [], "", None, None, true, 1)
+  let miss_c = score_item("full", item_c, true, "k", false, false, true, "replay_miss", 0, 0, 0, [], "", None, None, true, 1)
+  assert_eq(miss_a.strict_pass, false)
+  assert_eq(miss_c.strict_pass, false)
+  assert_eq(miss_c.refusal_correct, false)
+  assert_eq(miss_c.f1, 0.0)
+  let m = aggregate_items([miss_a, miss_c])
+  assert_eq(m.replay_miss_count, 2)
+  assert_eq(m.strict_pass_count, 0)
+  assert_eq(m.true_refusal_count, 0)
+  assert_eq(m.true_refusal_rate, 0.0)
+  assert_eq(m.false_refusal_count, 0)
+  assert_eq(m.false_refusal_rate, 0.0)
+  assert_eq(m.format_failure_count, 0)
+  assert_eq(m.format_failure_rate, 0.0)
+}
+
+///|
+test "B1 raw baseline does not get extra strict-pass penalty for out-of-scope" {
+  let item = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二"], category: "A",
+  }
+  let full = score_item("full", item, false, "k", true, false, false, "", 1, 2, 1, ["a.md#0"], "周二", None, None, true, 1)
+  let b1 = score_item("b1", item, false, "k", true, false, false, "", 1, 2, 1, ["a.md#0"], "周二", None, None, true, 1)
+  assert_eq(full.out_of_scope_count, 1)
+  assert_eq(full.strict_pass, false)
+  assert_eq(b1.out_of_scope_count, 1)
+  assert_true(b1.strict_pass)
+}
+
+///|
+test "answerable keyword coverage mean excludes refusal categories" {
+  let item_a = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二", "10:00"], category: "A",
+  }
+  let item_c = QAItem::{
+    id: "C-1", question: "q", expect_answerable: false,
+    expect_citations: [], keywords: [], category: "C",
+  }
+  let a = score_item("full", item_a, false, "k", true, false, false, "", 0, 1, 1, ["a.md#0"], "周二发布", None, None, true, 1)
+  let c = score_item("full", item_c, false, "k", true, true, true, "model_refused", 0, 0, 0, [], "", None, None, true, 1)
+  let m = aggregate_items([a, c])
+  assert_eq(m.keyword_coverage_mean, 0.75)
+  assert_eq(m.keyword_coverage_answerable_mean, 0.5)
 }
