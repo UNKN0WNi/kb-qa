@@ -9,7 +9,7 @@
 
 本仓库已实现完整的离线问答与可回放评测闭环：
 
-- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（65 个测试）。
+- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（66 个测试）。
 - 已实现：目录扫描与 UTF-8/BOM/CRLF 归一、HTML 转纯文本、markdown 标题感知分块与 txt/html 滑窗分块、manifest 漂移检查、确定性最小 BM25、严格 JSON 解析与四道引用校验、cassette record / strict replay、40 条 QA 评测集、B0/B1/B2 消融与 `reports/eval.json` + `reports/eval.md` 报告。
 - 已补齐：12 篇自写虚构运维手册（约 3 万字）、`fixtures/qa.jsonl` 40 条（A/B/C/D = 16/8/8/8）、`fixtures/manifest.json`、160 个离线 cassette。cassette 由 `tools/fixturegen` 使用确定性抽取式 oracle 生成，**不是真实 LLM 录制**，仅用于零网络 CI 回归；真实 live / record 走环境变量配置的 OpenAI 兼容端点。
 - W0 结论：未引入 MoonRetrieve / reqbest（不以骨架或伪造证据宣称 W0 通过），按开发计划 §0 回退为自写最小 BM25，HTTP 使用 MoonBit core `async/http`。文件与实时 HTTP I/O 仅在 native 目标提供；js / wasm-gc 保留纯逻辑、编译与测试，I/O 调用会显式报错。
@@ -156,7 +156,7 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 
 ### 5. 已实现细节（W0 回退路线）
 
-- 分块：`CHUNKING_VERSION = "v1"`；markdown 按标题层级切分，标题行之前的文档级导语/引用块不作为 chunk（与 smoke fixtures 的 `#0` 起始编号一致），标题面包屑作为 `heading_path` 元数据并参与索引与提示词前缀；段落聚合目标约 400 token、硬上限 600 token；单个长段落/超长行按字符窗口切分。txt / html（HTML 先转纯文本）按行滑窗，目标约 400 token、重叠约 50 token。token 估算为确定性近似：非 ASCII 字符 1 token，ASCII 字母数字串每 4 字符 1 token。
+- 分块：`CHUNKING_VERSION = "v2"`（因 blockquote 跳过范围与 ATX 标题闭合 `#` 解析规则调整而升版，manifest 必须同步重建）；markdown 按标题层级切分，level-1 标题正下方、首个正文行之前的文档级导语/引用块不作为 chunk（与 smoke fixtures 的 `#0` 起始编号一致），正文中的 blockquote 保留入块；标题面包屑作为 `heading_path` 元数据并参与索引与提示词前缀；段落聚合目标约 400 token、硬上限 600 token；单个长段落/超长行按字符窗口切分。txt / html（HTML 先转纯文本）按行滑窗，目标约 400 token、重叠约 50 token。token 估算为确定性近似：非 ASCII 字符 1 token，ASCII 字母数字串每 4 字符 1 token。
 - chunk 身份：`relpath#index`（index 从 0 开始）；`start_line`/`end_line` 为归一化文本上的 1-based 闭区间；`start_byte`/`end_byte` 为归一化 UTF-8 文本的半开区间；`content_sha8 = sha256(content UTF-8)[:8]`。
 - manifest：`files` 与文件内 chunk 按 `relpath`/列出顺序；规范文本头为 `kb-qa-chunk-manifest-v2\n`，每文件 `file\t<relpath>\n`，每 chunk `chunk\t<id>\t<relpath>\t<index>\t<content_sha8>\t<start_line>\t<end_line>\t<start_byte>\t<end_byte>\t<heading_path>\n`（自由文本转义 `\\`/`\t`/`\n`/`\r`），取 SHA-256；漂移检查对比 `chunking_version`、文件 SHA-256、chunk id/index/内容哈希/行号/字节区间/标题路径与清单哈希并列出全部差异。`tools/validate_fixtures.py` 也会重算文件 SHA-256、chunk 字节切片哈希与清单哈希。
 - 检索：纯 BM25，`k1 = 1.5`、`b = 0.75`；分词为 ASCII 小写词 + 连续非 ASCII 文本的单字与相邻二元组；IDF 使用自写确定性 `ln`；分数先量化到 `1e-9` 网格再排序，排序键 `(score desc, chunk_id asc)`，同分 tie-break 与所有字符串排序都用 `src/textcmp` 的显式 Unicode 码点比较，不依赖 UTF-16 长度、`String::compare` 或 Map 迭代顺序。

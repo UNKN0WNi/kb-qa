@@ -85,7 +85,7 @@ W1 实现时必须写死并测试：
 - 新增 `src/textcmp`：显式 Unicode 码点比较（`compare_codepoints`），用于 manifest 文件排序、ingest/CLI 文件排序与 BM25 同分 tie-break；不依赖 UTF-16 长度或平台 `String::compare`。
 - 新增 `src/platform`：native 引入 core `async/fs` 与 `async/http` 实现文件读写与 live HTTP；js / wasm-gc 使用同签名的异步桩（显式失败）。因此 ingest/eval/cli 的 I/O 在 native 执行，纯逻辑模块保持三端可编译、可测试。`moon check --target native|js|wasm-gc --deny-warn` 与三端 `moon test` 均通过。
 - W0 回退：未引入 MoonRetrieve / reqbest（两者许可证已核实为 Apache-2.0，reqbest 0.6.0；MoonRetrieve 支持三端），`src/index` 实现确定性最小 BM25（k1=1.5, b=0.75；ASCII 小写词 + 非 ASCII 单字/二元组；自写确定性 ln；分数先量化到 `1e-9` 网格；排序键 `(score desc, chunk_id asc)` 且 chunk_id 用码点比较），保留未来替换检索器的接口。
-- 分块实现（`CHUNKING_VERSION = "v1"`）：
+- 分块实现（`CHUNKING_VERSION = "v2"`；blockquote 跳过范围与 ATX 标题闭合 `#` 解析调整后按约定升版，manifest 同步重建）：
   - markdown 按标题层级切分，标题行之前的文档级导语/引用块不进入 chunk；`heading_path` 以 `手册 > 章节` 面包屑形式作为元数据参与索引与 prompt；段落聚合目标 400 token、硬上限 600 token；超长段落按字符窗口切分；单测覆盖行号/字节 offset（1-based 闭区间行号、归一化 UTF-8 半开字节区间）。
   - txt / html（ingest 阶段将 html 转纯文本并保留块级换行）按行滑窗，目标约 400 token、重叠约 50 token；超长行按字符窗口并带重叠。
   - token 估算为确定性近似：非 ASCII 字符按 1 token，ASCII 字母数字串每 4 字符按 1 token（向上取整）。

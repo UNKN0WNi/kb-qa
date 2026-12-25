@@ -1,6 +1,6 @@
 ///|
 /// Bump whenever chunk boundaries or context-prefix rules change.
-pub const CHUNKING_VERSION : String = "v1"
+pub const CHUNKING_VERSION : String = "v2"
 
 ///|
 /// Coordinates for human-verifiable citation lookup.
@@ -705,4 +705,9 @@ test "heading closing hashes need preceding whitespace" {
   assert_eq(chunks[0].meta.heading_path, "C# 指南")
   assert_eq(chunks[1].meta.heading_path, "C# 指南 > 问题#")
   assert_eq(chunks[2].meta.heading_path, "C# 指南 > 标题")
+}
+
+///|
+test "chunking version is bumped for boundary rule changes" {
+  assert_eq(CHUNKING_VERSION, "v2")
 }
