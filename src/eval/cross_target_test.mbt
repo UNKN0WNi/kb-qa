@@ -57,3 +57,13 @@ test "cross-target prompt framing preserves raw evidence text" {
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
   )
 }
+
+///|
+/// Cross-target strict-pass boolean snapshot (same predicate inputs on all targets).
+test "cross-target strict pass boolean snapshot" {
+  assert_true(@eval.strict_pass(true, 0, 1.0, 1.0, 1.0))
+  assert_true(@eval.strict_pass(true, 0, 0.5, 0.5, 0.5))
+  assert_eq(@eval.strict_pass(false, 0, 1.0, 1.0, 1.0), false)
+  assert_eq(@eval.strict_pass(true, 1, 1.0, 1.0, 1.0), false)
+  assert_eq(@eval.strict_pass(true, 0, 0.5, 0.3333333333, 1.0), false)
+}

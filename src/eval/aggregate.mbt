@@ -6,6 +6,7 @@ pub struct ItemResult {
   question : String
   expect_answerable : Bool
   replay_miss : Bool
+  provider_error : Bool
   replay_key : String
   format_ok : Bool
   model_refused : Bool
@@ -53,6 +54,7 @@ pub struct GroupMetrics {
   format_failure_rate : Double
   out_of_scope_total : Int
   replay_miss_count : Int
+  provider_error_count : Int
   input_tokens_total : Int?
   output_tokens_total : Int?
   tokens_historical : Bool
@@ -130,6 +132,7 @@ pub fn score_item(
   latency_ms : Int,
 ) -> ItemResult {
   let expected_ids = item.expect_citations
+  let provider_error = refusal_reason.has_prefix("provider_error: ")
   let answer_valid = format_ok && !replay_miss
   let refusal_correct = answer_valid && (if item.expect_answerable {
     !final_refused
@@ -187,6 +190,7 @@ pub fn score_item(
     question: item.question,
     expect_answerable: item.expect_answerable,
     replay_miss,
+    provider_error,
     replay_key,
     format_ok,
     model_refused,
@@ -247,6 +251,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
   let mut format_failure_count = 0
   let mut out_of_scope_total = 0
   let mut replay_miss_count = 0
+  let mut provider_error_count = 0
   let mut in_total = 0
   let mut out_total = 0
   let mut have_in = false
@@ -278,12 +283,15 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
         false_refusal_count += 1
       }
     }
-    if !it.format_ok && !it.replay_miss {
+    if !it.format_ok && !it.replay_miss && !it.provider_error {
       format_failure_count += 1
     }
     out_of_scope_total += it.out_of_scope_count
     if it.replay_miss {
       replay_miss_count += 1
+    }
+    if it.provider_error {
+      provider_error_count += 1
     }
     match it.input_tokens {
       Some(v) => {
@@ -350,6 +358,7 @@ pub fn aggregate_items(items : Array[ItemResult]) -> GroupMetrics {
     format_failure_rate: format_failure_count.to_double() / nf,
     out_of_scope_total,
     replay_miss_count,
+    provider_error_count,
     input_tokens_total: if have_in { Some(in_total) } else { None },
     output_tokens_total: if have_out { Some(out_total) } else { None },
     tokens_historical: all_historical && n > 0,

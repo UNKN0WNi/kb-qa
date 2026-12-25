@@ -486,6 +486,15 @@ pub fn cassette_path(dir : String, key : String) -> String {
 }
 
 ///|
+fn strip_utf8_bom(text : String) -> String {
+  if text.has_prefix("\u{FEFF}") {
+    String::from_array(text.to_array()[1:])
+  } else {
+    text
+  }
+}
+
+///|
 async fn ensure_dir(dir : String) -> Unit raise LlmError {
   if dir.is_empty() {
     return
@@ -508,7 +517,7 @@ pub async fn load_cassette(dir : String, key : String) -> CassetteRecord? raise 
   let text = try @platform.read_text_file(path) catch {
     _ => raise InvalidCassette("cannot read " + path)
   }
-  Some(parse_cassette_json_for_key(key, text))
+  Some(parse_cassette_json_for_key(key, strip_utf8_bom(text)))
 }
 
 ///|
@@ -636,15 +645,49 @@ fn chat_completions_url(base : String) -> String {
 }
 
 ///|
+fn url_has_host_prefix(url : String, prefix : String) -> Bool {
+  if !url.has_prefix(prefix) {
+    return false
+  }
+  let chars = url.to_array()
+  let idx = prefix.length()
+  if idx >= chars.length() {
+    return true
+  }
+  let c = chars[idx]
+  c == ':' || c == '/' || c == '?'
+}
+
+///|
+/// https is required for remote endpoints; plain http is allowed only for
+/// loopback hosts (local Ollama / vLLM / LM Studio debugging).
+fn live_url_scheme_allowed(url : String) -> Bool {
+  url.has_prefix("https://") ||
+  url_has_host_prefix(url, "http://127.0.0.1") ||
+  url_has_host_prefix(url, "http://localhost") ||
+  url_has_host_prefix(url, "http://[::1]")
+}
+
+///|
+#warnings("-unused_try")
+async fn retry_backoff(attempt : Int) -> Unit noraise {
+  try {
+    @async.sleep(500 * attempt)
+  } catch {
+    _ => ()
+  }
+}
+
+///|
 async fn call_live(
   config : LiveConfig,
   system_prompt : String,
   user_prompt : String,
 ) -> CompletionResult raise LlmError {
   let url = chat_completions_url(config.base_url)
-  if !url.has_prefix("https://") {
+  if !live_url_scheme_allowed(url) {
     raise LiveNotConfigured(
-      "LLM_BASE_URL must use https:// so the bearer token is never sent over plaintext: " +
+      "LLM_BASE_URL must use https:// (or http:// loopback for local debugging): " +
       config.base_url,
     )
   }
@@ -682,7 +725,7 @@ async fn call_live(
           final_response = Some(resp)
         } else if (resp.code == 429 || resp.code >= 500) && attempt < 3 {
           last_failure = "HTTP " + resp.code.to_string() + ": " + resp.body_text[:300].to_owned()
-          @async.pause()
+          retry_backoff(attempt)
         } else {
           raise ApiError("HTTP " + resp.code.to_string() + ": " + resp.body_text[:500].to_owned())
         }
@@ -690,7 +733,7 @@ async fn call_live(
       None => {
         last_failure = "request to " + url + " failed"
         if attempt < 3 {
-          @async.pause()
+          retry_backoff(attempt)
         }
       }
     }
@@ -1057,6 +1100,19 @@ test "live model mismatch is rejected before recording" {
     _ => caught2 = true
   }
   assert_eq(caught2, false)
+}
+
+///|
+test "cassette loader strips utf8 bom and live scheme restricts plaintext to loopback" {
+  assert_eq(strip_utf8_bom("\u{FEFF}{\"a\":1}"), "{\"a\":1}")
+  assert_eq(strip_utf8_bom("plain"), "plain")
+  assert_true(live_url_scheme_allowed("https://api.example.com/v1/chat/completions"))
+  assert_true(live_url_scheme_allowed("http://localhost:11434/v1/chat/completions"))
+  assert_true(live_url_scheme_allowed("http://127.0.0.1:8000/v1/chat/completions"))
+  assert_true(live_url_scheme_allowed("http://[::1]:8000/v1/chat/completions"))
+  assert_eq(live_url_scheme_allowed("http://api.example.com/v1/chat/completions"), false)
+  assert_eq(live_url_scheme_allowed("http://localhost.evil.com/v1/chat/completions"), false)
+  assert_eq(live_url_scheme_allowed("http://127.0.0.1.evil.com/v1/chat/completions"), false)
 }
 
 ///|

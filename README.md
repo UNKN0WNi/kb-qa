@@ -11,7 +11,7 @@
 
 本仓库已实现完整的离线问答与可回放评测闭环：
 
-- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（83 个测试）。
+- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（86 个测试）。
 - 已实现：目录扫描与 UTF-8/BOM/CRLF 归一、HTML 转纯文本、markdown 标题感知分块与 txt/html 滑窗分块、manifest 漂移检查、确定性最小 BM25、严格 JSON 解析与四道引用校验、cassette record / strict replay、40 条 QA 评测集、B0/B1/B2 消融与 `reports/eval.json` + `reports/eval.md` 报告。
 - 已补齐：12 篇自写虚构运维手册（约 3 万字）、`fixtures/qa.jsonl` 40 条（A/B/C/D = 16/8/8/8）、`fixtures/manifest.json`、160 个离线 cassette。cassette 由 `tools/fixturegen` 使用确定性抽取式 oracle 生成，**不是真实 LLM 录制**，仅用于零网络 CI 回归；真实 live / record 走环境变量配置的 OpenAI 兼容端点。
 - W0 结论：未引入 MoonRetrieve / reqbest（不以骨架或伪造证据宣称 W0 通过），按开发计划 §0 回退为自写最小 BM25，HTTP 使用 MoonBit core `async/http`。文件与实时 HTTP I/O 仅在 native 目标提供；js / wasm-gc 保留纯逻辑、编译与测试，I/O 调用会显式报错。
@@ -63,13 +63,13 @@ bash scripts/ci.sh
 
 | 命令 | 已实现职责 |
 |---|---|
-| `kb ingest <dir>` | 扫描 `md/html/txt`、UTF-8/BOM/CRLF 归一、HTML 转纯文本、分块、写 `manifest.json`（含 chunk 清单哈希） |
+| `kb ingest <dir>` | 扫描 `md/html/txt`、UTF-8/BOM/CRLF 归一、HTML 转纯文本、分块、写 `manifest.json`（含 chunk 清单哈希）；因非法 UTF-8/读失败被跳过的文件会列出并非零退出、不写不完整 manifest；`--strict` 对任何 skipped 文件失败 |
 | `kb ask "<question>"` | Top-K 检索、构建编号提示词、strict 回放（或显式 record / live）、四道校验、运行时越界降级拒答 |
 | `kb eval` | 先做 manifest 漂移检查（有漂移立即报错并列出清单）、再跑回放评测与 B0/B1/B2 消融、红线 gate、输出 JSON + Markdown 报告 |
 | `kb replay` | 严格回放并列出缺失 key；`--replay=record` 只对缺失项显式联网补录；绝不静默回落 live |
-| `kb verify-cassette` | 重算 `sha256(canonical_json(key_input))` 与文件名对账；`--check-retrieval` 同时校验检索指纹与当前 Top-K 一致 |
+| `kb verify-cassette` | 重算 `sha256(canonical_json(key_input))` 与文件名对账；`--check-retrieval` 按 `(model, question)` 角色校验检索指纹与当前 Top-K 一致；默认目录扫描校验完整期望 key 集合（位置参数模式无法区分主模型 full/B0/B2 组别，因 `key_input` 无 group 字段） |
 
-live / record 需要设置 `LLM_BASE_URL`（必须 `https://`，例如 `https://api.example.com/v1`）、`LLM_API_KEY`、`LLM_MODEL`（OpenAI 兼容 `/chat/completions`，参考 `.env.example`）。`--replay=record` 还必须显式传 `--cassettes <dir>`，不会隐式向默认 `fixtures/cassettes` 写入。`--replay=strict` 与 `kb eval` 默认不读取任何 key、不联网。
+live / record 需要设置 `LLM_BASE_URL`（远程必须 `https://`，例如 `https://api.example.com/v1`；仅 loopback `http://127.0.0.1` / `http://localhost` / `http://[::1]` 放行 http 以便本机 Ollama/vLLM/LM Studio 联调）、`LLM_API_KEY`、`LLM_MODEL`（OpenAI 兼容 `/chat/completions`，参考 `.env.example`）。`--replay=record` 还必须显式传 `--cassettes <dir>`，不会隐式向默认 `fixtures/cassettes` 写入。`--replay=strict` 与 `kb eval` 默认不读取任何 key、不联网。
 
 ## 架构与模块
 
@@ -177,14 +177,14 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 
 - 引用越界数 = 0
 - 格式解析失败率 ≤ 5%
-- 回放未命中数 = 0（strict 模式）
+- 回放未命中数 = 0（只统计缺失 cassette；live/record 的 provider/HTTP 失败单列在 `provider_errors`，同样必须为 0）
 - 语料 manifest 漂移 = 无
 
 ### 质量 gate（full 组，与红线共同决定 `gate_passed` / 退出码）
 
 - full strict pass rate ≥ 80%
 - full 可回答样本（A+B）关键词覆盖率 ≥ 50%（拒答类空关键词不计入该分母）
-- 回放未命中处理：未命中是独立状态，不计为正确拒答、strict pass、误拒答或格式失败，只计入 `replay_misses` 红线
+- 回放未命中处理：未命中是独立状态，不计为正确拒答、strict pass、误拒答或格式失败，只计入 `replay_misses` 红线；live/record 的 provider 失败计入独立的 `provider_errors` 红线
 
 ### 质量指标
 
@@ -228,7 +228,7 @@ cassette key = `sha256(canonical_json)`，规范化字段与固定顺序为：
 | B1 | 40/40 (100%) | 0.854 / 1.000 / 0.906 | 75.6% | 8 | 原始输出不计越界扣分（越界单独报告 8 条）；仅报告，不入主 gate |
 | B2 | 16/40 (40%) | 0.000 / 0.000 / 0.000 | 100% | 0 | 整篇文档粒度 id 无法匹配 chunk 期望 |
 
-回放模式报告中的 token 为 cassette 中的历史值，延迟包含本地检索与校验开销。`--replay=record` 必须显式传 `--cassettes <dir>`（默认 `fixtures/cassettes` 为受版本管理目录，禁止隐式写入）；已存在的 cassette 复用而不重录，仅缺失 key 调用 live；live 请求要求 `https://` 基础地址并带有 60s 单次超时与最多 3 次瞬时失败/429/5xx 重试，单条 provider 失败会记为 miss 继续完成报告而不是中止整轮。
+回放模式报告中的 token 为 cassette 中的历史值，延迟包含本地检索与校验开销。`--replay=record` 必须显式传 `--cassettes <dir>`（默认 `fixtures/cassettes` 为受版本管理目录，禁止隐式写入）；已存在的 cassette 复用而不重录，仅缺失 key 调用 live；live 请求要求 `https://`（仅 loopback 可 http）基础地址，60s 单次超时覆盖响应头与完整响应体，最多 3 次瞬时失败/429/5xx 重试并带递增等待；单条 provider 失败会记为 `provider_error`（与 `replay_miss` 分列并继续产出报告，不中止整轮）。
 
 ## 跨端一致性（native / js / wasm-gc）
 

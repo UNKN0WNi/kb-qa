@@ -137,7 +137,8 @@ fn miss_item(
   latency : Int,
   miss_detail : String,
 ) -> ItemResult {
-  let reason = if miss_detail.has_prefix("provider_error: ") {
+  let is_provider = miss_detail.has_prefix("provider_error: ")
+  let reason = if is_provider {
     miss_detail
   } else {
     "replay_miss"
@@ -145,7 +146,7 @@ fn miss_item(
   score_item(
     group,
     item,
-    true,
+    !is_provider,
     key,
     false,
     false,
@@ -475,10 +476,15 @@ pub async fn run_eval(options : EvalOptions) -> EvalReport raise EvalError {
     b0.metrics.replay_miss_count +
     b1.metrics.replay_miss_count +
     b2.metrics.replay_miss_count
+  let provider_errors = full.metrics.provider_error_count +
+    b0.metrics.provider_error_count +
+    b1.metrics.provider_error_count +
+    b2.metrics.provider_error_count
   let status = RedlineStatus::{
     out_of_scope_citations: full.metrics.out_of_scope_total,
     format_failure_rate: full.metrics.format_failure_rate,
     replay_misses,
+    provider_errors,
     manifest_drift: false,
   }
   let gate = redlines_pass(status) && quality_gates_pass(full.metrics)
@@ -527,6 +533,26 @@ test "miss_item is a separate failure state not a refusal or format failure" {
   assert_eq(m.true_refusal_count, 0)
   assert_eq(m.false_refusal_count, 0)
   assert_eq(m.format_failure_count, 0)
+}
+
+///|
+test "provider_error_item is counted separately from replay misses and format failures" {
+  let item_a = QAItem::{
+    id: "A-1", question: "q", expect_answerable: true,
+    expect_citations: ["a.md#0"], keywords: ["周二"], category: "A",
+  }
+  let prov = miss_item("full", item_a, "key-a", 3, "provider_error: HTTP 500")
+  assert_true(prov.provider_error)
+  assert_eq(prov.replay_miss, false)
+  assert_eq(prov.format_ok, false)
+  assert_eq(prov.strict_pass, false)
+  assert_eq(prov.refusal_correct, false)
+  assert_eq(prov.refusal_reason, "provider_error: HTTP 500")
+  let m = aggregate_items([prov])
+  assert_eq(m.provider_error_count, 1)
+  assert_eq(m.replay_miss_count, 0)
+  assert_eq(m.format_failure_count, 0)
+  assert_eq(m.strict_pass_count, 0)
 }
 
 ///|

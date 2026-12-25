@@ -6,6 +6,7 @@ pub struct RedlineStatus {
   out_of_scope_citations : Int
   format_failure_rate : Double
   replay_misses : Int
+  provider_errors : Int
   manifest_drift : Bool
 }
 
@@ -16,6 +17,7 @@ pub fn redlines_pass(status : RedlineStatus) -> Bool {
   status.out_of_scope_citations == 0 &&
   status.format_failure_rate <= MAX_FORMAT_FAILURE_RATE &&
   status.replay_misses == 0 &&
+  status.provider_errors == 0 &&
   !status.manifest_drift
 }
 
@@ -90,6 +92,7 @@ test "format failure redline uses inclusive 5 percent boundary" {
     out_of_scope_citations: 0,
     format_failure_rate: 0.05,
     replay_misses: 0,
+    provider_errors: 0,
     manifest_drift: false,
   }
   assert_true(redlines_pass(ok))
@@ -97,9 +100,18 @@ test "format failure redline uses inclusive 5 percent boundary" {
     out_of_scope_citations: 0,
     format_failure_rate: 0.0501,
     replay_misses: 0,
+    provider_errors: 0,
     manifest_drift: false,
   }
   assert_eq(redlines_pass(bad), false)
+  let provider_bad = RedlineStatus::{
+    out_of_scope_citations: 0,
+    format_failure_rate: 0.0,
+    replay_misses: 0,
+    provider_errors: 1,
+    manifest_drift: false,
+  }
+  assert_eq(redlines_pass(provider_bad), false)
 }
 
 ///|
@@ -147,6 +159,7 @@ fn metrics_with_quality(strict_pass_rate : Double, kw_ab : Double) -> GroupMetri
     format_failure_rate: 0.0,
     out_of_scope_total: 0,
     replay_miss_count: 0,
+    provider_error_count: 0,
     input_tokens_total: None,
     output_tokens_total: None,
     tokens_historical: false,

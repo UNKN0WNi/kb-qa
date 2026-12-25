@@ -218,7 +218,11 @@ fn join_strings(parts : Array[String], sep : String) -> String {
 
 ///|
 async fn cmd_ingest(args : Array[String]) -> Int {
-  let p = parse_cli_args(args, ["--out", "--prefix", "--source"], ["--help"])
+  let p = parse_cli_args(
+    args,
+    ["--out", "--prefix", "--source"],
+    ["--help", "--strict"],
+  )
   match p.error {
     Some(msg) => {
       println("ingest: " + msg)
@@ -231,7 +235,7 @@ async fn cmd_ingest(args : Array[String]) -> Int {
     return 0
   }
   if p.positionals.length() != 1 {
-    println("usage: kb ingest <dir> [--out manifest.json] [--prefix <relpath-prefix>] [--source <note>]")
+    println("usage: kb ingest <dir> [--out manifest.json] [--prefix <relpath-prefix>] [--source <note>] [--strict]")
     return 2
   }
   let dir = p.positionals[0]
@@ -243,6 +247,27 @@ async fn cmd_ingest(args : Array[String]) -> Int {
       println("ingest failed: " + @eval.EvalError::message(e))
       return 1
     }
+  }
+  if loaded.skipped.length() > 0 {
+    println("skipped " + loaded.skipped.length().to_string() + " file(s):")
+    for s in loaded.skipped {
+      println("  skip " + s.relpath + "  reason=" + s.reason)
+    }
+  }
+  let mut corrupt_skipped = false
+  for s in loaded.skipped {
+    if s.reason.has_prefix("invalid UTF-8") || s.reason.has_prefix("I/O failure") {
+      corrupt_skipped = true
+    }
+  }
+  let strict = has_flag(p, "--strict")
+  if corrupt_skipped || (strict && loaded.skipped.length() > 0) {
+    println(
+      "ingest failed: skipped corpus file(s) would produce an incomplete manifest; refusing to write " +
+      out +
+      " (fix the files, or remove --strict to allow non-corrupt skipped files)",
+    )
+    return 1
   }
   try @eval.save_manifest(out, loaded.manifest) catch {
     e => {
@@ -266,12 +291,6 @@ async fn cmd_ingest(args : Array[String]) -> Int {
       "  sha256=" +
       f.sha256[:12].to_owned(),
     )
-  }
-  if loaded.skipped.length() > 0 {
-    println("skipped " + loaded.skipped.length().to_string() + " file(s):")
-    for s in loaded.skipped {
-      println("  skip " + s.relpath + "  reason=" + s.reason)
-    }
   }
   println("wrote " + out)
   println("chunking_version: " + loaded.manifest.chunking_version)
@@ -1008,7 +1027,7 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
     let suffix = if default_scan {
       " (all expected keys present)"
     } else {
-      " (positional file mode; completeness not checked)"
+      " (positional file mode; completeness and group role not checked; use default scan to enforce all expected keys)"
     }
     println("OK: " + ok.to_string() + " cassettes verified" + suffix)
     0

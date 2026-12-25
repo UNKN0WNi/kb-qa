@@ -2,7 +2,7 @@
 pub fn command_usage(command : String) -> String {
   match command {
     "ingest" =>
-      "usage: kb ingest <dir> [--out manifest.json] [--prefix <relpath-prefix>] [--source <note>]\nScans md/html/txt, normalizes UTF-8/BOM/CRLF, chunks, and writes manifest.json (default <dir>/manifest.json)."
+      "usage: kb ingest <dir> [--out manifest.json] [--prefix <relpath-prefix>] [--source <note>] [--strict]\nScans md/html/txt, normalizes UTF-8/BOM/CRLF, chunks, and writes manifest.json (default <dir>/manifest.json). Files skipped for invalid UTF-8/I/O failure cause a non-zero exit without writing an incomplete manifest; --strict fails on any skipped file."
     "ask" =>
       "usage: kb ask \"<question>\" [--corpus fixtures/corpus] [--prefix corpus] [--manifest fixtures/manifest.json] [--cassettes fixtures/cassettes] [--top-k 4] [--model kb-fixture-oracle-v1] [--replay=strict|record|live]\nRetrieves Top-K chunks, replays (or records/live-calls) the model, verifies 4 gates and degrades out-of-scope at runtime."
     "eval" =>
@@ -10,7 +10,7 @@ pub fn command_usage(command : String) -> String {
     "replay" =>
       "usage: kb replay [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [--replay=strict|record]\nStrict replay fails and lists missing keys; --replay=record fills missing cassettes via live mode and never silently falls back."
     "verify-cassette" =>
-      "usage: kb verify-cassette [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--check-retrieval] [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [cassette.json ...]\nRecomputes sha256(canonical_json(key_input)), checks filename binding, model allowlist, prompt/template version and top_k; default scan checks all expected QA x group keys are present; --check-retrieval also binds retrieval_fingerprint to current Top-K."
+      "usage: kb verify-cassette [--cassettes fixtures/cassettes] [--b1-cassettes <dir>] [--check-retrieval] [--qa fixtures/qa.jsonl] [--manifest fixtures/manifest.json] [--corpus fixtures/corpus] [--prefix corpus] [--top-k 4] [--model kb-fixture-oracle-v1] [--b1-model kb-fixture-oracle-v1-raw] [cassette.json ...]\nRecomputes sha256(canonical_json(key_input)), checks filename binding, model allowlist, prompt/template version and top_k; default scan checks all expected QA x group keys are present; --check-retrieval also binds retrieval_fingerprint to current Top-K per model role. Positional file mode checks key/model/fingerprint allowlist only: it cannot prove completeness or distinguish which group (full/B0/B2) produced a main-model key because key_input has no group field; use the default directory scan to enforce the full expected key set."
     _ => "usage: kb <ingest|ask|eval|replay|verify-cassette> [options]"
   }
 }

@@ -120,3 +120,12 @@ W1 实现时必须写死并测试：
 - **分块/摄取/检索边缘**：围栏按字符与长度匹配；仅首个 H1 享有 preamble blockquote 跳过；首个标题前正文保留；超长行/段落重叠按 token 估算；目录扫描遇非法 UTF-8 单文件跳过并在 `kb ingest` 输出 skipped 列表而非整目录失败；HTML 空白折叠改为 O(n)；BM25 排序改为一次性 `sort_by` 并使用缓存的码点排序键；`CHUNKING_VERSION = v3`。
 - **健壮性**：`read_text` 去除可能残留的 UTF-8 BOM；Unix 根路径 `/` 的 `join_path` / `cassette_path` 不再丢失根；`.env.example` 给出带 `/v1` 的 https 示例。
 - **测试与文档**：新增 quality gate、replay miss、B1 计分、keyword A+B 均值、manifest 严格解析、runner key/miss、分块边缘与 token 重叠、textcmp 缓存键、跨端 prompt 原文保持快照测试；README/评测规范/test 说明同步诚实标注 fixture 消融为合成 oracle 且非真实模型质量证据。
+
+## 11. 第四轮评审修复
+
+- **Provider 错误与回放未命中分列**：`ItemResult.provider_error` / `GroupMetrics.provider_error_count` 单列；live/record 的单条 HTTP/API 失败记为 `provider_error`（不置 `replay_miss`、不计格式失败/拒答/strict pass），红线新增 `provider_errors == 0`，报告 JSON/Markdown/notes 与 CLI 继续产出完整报告。
+- **Cassette BOM 一致**：`load_cassette` 解析前去 UTF-8 BOM，与 `verify-cassette` 使用的 `read_text` 行为一致。
+- **HTTP 超时与退避**：`http_post_json` 的 60s 超时包裹响应头与完整 body 读取；429/5xx 与传输失败最多 3 次重试，间隔为 500ms/1000ms；远程必须 `https://`，仅 loopback `127.0.0.1`/`localhost`/`[::1]` 允许 `http://` 便于本地联调。
+- **ingest 完整性**：非法 UTF-8 或读取失败的语料文件被跳过时，`kb ingest` 列出 skipped、拒绝写不完整 manifest 并返回非零；`--strict` 对任意 skipped 文件失败。
+- **verify-cassette 文档限制**：位置参数模式明确标注无法区分同模型同问题下的 full/B0/B2 角色（`key_input` 无 group 字段），默认目录扫描校验完整期望 key 集合；成功文案同步说明。
+- **跨端断言与清理**：`cross_target_test.mbt` 增加 `strict_pass` 布尔判定断言；清理 `report.mbt` 遗留的未使用闭包与变量。

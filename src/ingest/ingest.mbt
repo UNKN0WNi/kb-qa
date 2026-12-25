@@ -519,7 +519,13 @@ async fn scan_walk(
         match kind_from_path(name) {
           Some(kind) => {
             let raw = try @platform.read_bytes(path) catch {
-              _ => raise IoFailure("cannot read file " + rel)
+              _ => {
+                skipped.push(SkippedFile::{
+                  relpath: rel,
+                  reason: "I/O failure: cannot read file",
+                })
+                continue
+              }
             }
             let sha = @sha256.sha256_hex_bytes(raw)
             let doc = try make_document(rel, raw, kind) catch {

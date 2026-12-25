@@ -58,7 +58,8 @@ AND (keyword_coverage >= 0.5)
 |---|---|---|
 | 引用越界数 | `== 0` | 评测绝不降级洗白；B1 基线单独报告，不进入主 gate |
 | 格式解析失败率 | `<= 0.05` | 40 条时最多 2 条格式失败（2/40 = 5%） |
-| 回放未命中数 | `== 0` | `--replay=strict` 默认 |
+| 回放未命中数 | `== 0` | 仅计缺失 cassette（`--replay=strict` 默认）；provider/HTTP 失败另计 `provider_errors` |
+| provider 错误数 | `== 0` | live/record 的 HTTP/API/配置失败；单条失败记为 `provider_error` 并继续生成完整报告，不伪装成 replay miss |
 | manifest 漂移 | 无 | 有差异先失败，根本不进入模型评分 |
 
 ### 3.1 质量 gate（full 组，与红线共同决定 `gate_passed`）
@@ -109,7 +110,7 @@ AND (keyword_coverage >= 0.5)
 - Fixture cassette 由确定性抽取式 oracle 生成（full/B0/B2 使用 `kb-fixture-oracle-v1`，B1 raw 使用 `kb-fixture-oracle-v1-raw`），属于合成回归 fixture，不代表真实模型质量。`--replay=record` 为补录语义：已有 cassette 复用，仅缺失项调用 live 并落盘。
 - Cassette key 字段：`model`、`temperature`、`system_prompt_version`（当前 `cite-json-v2`）、`template_version`（当前 `user-cite-template-v3`）、`top_k`、`question_normalized`、`retrieval_fingerprint`；指纹格式固定为按检索顺序的 `<chunk_id>:<content_sha8>` 以 `\n` 连接（B0 为空串，B2 为 `<doc_relpath>:<doc_sha8>`），`key = sha256(canonical_json)`。
 - 报告中 token 字段在回放模式下标注 historical；延迟 p50/p95 使用 nearest-rank，包含本地检索与校验开销，仅作记录不进入 gate。
-- 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言（chunk id/内容哈希/Top-K 顺序/prompt 原文保持/四道校验结论/SHA-256 已知向量）。
+- 跨端一致性：BM25 分数先量化到 `1e-9` 网格再排序；字符串排序与同分 tie-break 使用显式 Unicode 码点比较（`src/textcmp`），不依赖 UTF-16 长度或平台 locale；`moon test --target native|js|wasm-gc` 均覆盖同一快照断言（chunk id/内容哈希/Top-K 顺序/prompt 原文保持/四道校验结论/strict pass 布尔判定/SHA-256 已知向量）。
 
 ## 8. 数据集前置校验与统计口径（第二轮评审）
 
@@ -122,8 +123,14 @@ AND (keyword_coverage >= 0.5)
 ## 9. 第三轮评审口径补齐
 
 - 质量 gate 与红线 gate 共同决定 `gate_passed` 和 `kb eval` 退出码；报告 JSON 输出 `quality_gates`，Markdown 输出质量 gate 表与 `keyword coverage (A+B)` 列。
-- replay miss 独立语义：miss 不计正确拒答/strict pass/误拒答/格式失败；单条 provider 失败记为 miss 并继续生成完整报告。
+- replay miss 独立语义：miss 不计正确拒答/strict pass/误拒答/格式失败；单条 provider 失败单列 `provider_error` / `provider_errors` 并继续生成完整报告，不混入 `replay_misses`。
 - B1 raw filter：B1 的 strict pass 不因 `out_of_scope_count` 重复扣分（越界单独报告），其余指标仍按原始引用计分。
 - Manifest 解析严格化：拒绝小数/越界整数、重复文件/chunk、错误 relpath/index 连续性/行号区间/字节区间，并重算规范清单哈希对账。
-- `--replay=record` 必须显式 `--cassettes <dir>`；live 要求 https、60s 超时与最多 3 次瞬时重试。
+- `--replay=record` 必须显式 `--cassettes <dir>`；live 远程要求 https（仅 loopback 放行 http）、60s 超时覆盖完整响应体、最多 3 次瞬时重试并带递增等待（500ms/1000ms）；cassette 读取去 UTF-8 BOM（`load_cassette` 与 verify-cassette 一致）。
 - 分块规则变更升 `CHUNKING_VERSION = v3`；fixture cassette 对应模板 `user-cite-template-v3`；README/报告数字只能绑定当前 manifest hash 与对应 commit，且明确标注 fixture 消融为合成 oracle，不是真实模型质量评测。
+
+## 10. 第四轮评审口径补齐
+
+- `verify-cassette` 位置参数单文件模式仅可校验 key/model/检索指纹允许集，因 `key_input` 无组别字段，无法区分同模型同问题下的 full/B0/B2 角色；默认目录扫描校验完整 QA×四组期望 key 集合与缺失/多余 key，作为 CI 兜底（帮助与成功文案已明确标注）。
+- `kb ingest` 遇非法 UTF-8/读取失败文件时列出 skipped 并返回非零、拒绝写不完整 manifest；`--strict` 对任意 skipped 文件失败。
+- 跨端快照补上 `strict_pass` 布尔判定断言，与文档口径一致。
