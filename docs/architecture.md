@@ -135,3 +135,10 @@ W1 实现时必须写死并测试：
 - **本地 cassette 错误独立分类**：`call_provider` 将 `InvalidCassette` 记为 `cassette_error: ...`，其余异常记为 `provider_error: ...`；`ItemResult.cassette_error` / `GroupMetrics.cassette_error_count`、`RedlineStatus.cassette_errors` 与报告 JSON/Markdown/notes 同步新增，红线要求 `cassette_errors == 0`。
 - **`kb replay` 退出码修复**：命中数扣除 replay miss、provider error、cassette error 三类；分别输出 `MISS` / `PROVIDER_ERROR` / `CASSETTE_ERROR` 明细与每类计数；只有三类均为 0 才返回 0，并由 `replay_exit_code` 单测覆盖。
 - **测试**：新增 cassette_error 计分与 replay 退出码测试（三端各 87 个测试）。
+
+## 13. 第六轮评审修复
+
+- **CLI `--top-k` 溢出保护**：`parse_positive_int` 增加 32 位溢出检测与 1..1000 上限，`4294967297` 等巨大值不再回绕为小整数，直接参数错误退出码 2。
+- **Cassette 严格解析**：`parse_cassette_json` 要求顶层（`key_version`/`key_input`/`response`）、`key_input` 固定 7 字段与 `response` 固定 6 字段的精确键集；`recorded_at`/`provider` 必须非空字符串；`response.model` 必须等于 `key_input.model`；篡改任何一个元数据字段都会以 `InvalidCassette` 被拒绝。
+- **verify-cassette 输出预检**：默认用 `@verify.parse_model_output` 校验 `response.text` 为严格模型 JSON（失败报告 `response.text is not valid strict model JSON`），提供 `--allow-malformed-output` 供录制预期格式失败样本时跳过；eval 仍保留格式失败红线统计。
+- **测试**：新增 `--top-k` 溢出与 cassette 元数据/多余字段拒绝单测（三端各 89 个测试）。

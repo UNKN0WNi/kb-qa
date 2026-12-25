@@ -11,7 +11,7 @@
 
 本仓库已实现完整的离线问答与可回放评测闭环：
 
-- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（87 个测试）。
+- 已落地：`ingest / chunk / index / prompt / llm / verify / eval / cli` 八个模块，以及跨端辅助包 `src/platform`、`src/sha256`、`src/textcmp` 和 `cmd/kb` 可执行入口；`moon check --target native|js|wasm-gc --deny-warn` 全部通过，三端 `moon test`（native / js / wasm-gc）全部通过（89 个测试）。
 - 已实现：目录扫描与 UTF-8/BOM/CRLF 归一、HTML 转纯文本、markdown 标题感知分块与 txt/html 滑窗分块、manifest 漂移检查、确定性最小 BM25、严格 JSON 解析与四道引用校验、cassette record / strict replay、40 条 QA 评测集、B0/B1/B2 消融与 `reports/eval.json` + `reports/eval.md` 报告。
 - 已补齐：12 篇自写虚构运维手册（约 3 万字）、`fixtures/qa.jsonl` 40 条（A/B/C/D = 16/8/8/8）、`fixtures/manifest.json`、160 个离线 cassette。cassette 由 `tools/fixturegen` 使用确定性抽取式 oracle 生成，**不是真实 LLM 录制**，仅用于零网络 CI 回归；真实 live / record 走环境变量配置的 OpenAI 兼容端点。
 - W0 结论：未引入 MoonRetrieve / reqbest（不以骨架或伪造证据宣称 W0 通过），按开发计划 §0 回退为自写最小 BM25，HTTP 使用 MoonBit core `async/http`。文件与实时 HTTP I/O 仅在 native 目标提供；js / wasm-gc 保留纯逻辑、编译与测试，I/O 调用会显式报错。
@@ -67,7 +67,7 @@ bash scripts/ci.sh
 | `kb ask "<question>"` | Top-K 检索、构建编号提示词、strict 回放（或显式 record / live）、四道校验、运行时越界降级拒答 |
 | `kb eval` | 先做 manifest 漂移检查（有漂移立即报错并列出清单）、再跑回放评测与 B0/B1/B2 消融、红线 gate、输出 JSON + Markdown 报告 |
 | `kb replay` | 严格回放并列出缺失 key、provider 错误与损坏 cassette；任一 non-zero 即退出码 1（不把未命中/损坏项算作 hit）；`--replay=record` 只对缺失项显式联网补录；绝不静默回落 live |
-| `kb verify-cassette` | 重算 `sha256(canonical_json(key_input))` 与文件名对账；`--check-retrieval` 按 `(model, question)` 角色校验检索指纹与当前 Top-K 一致；默认目录扫描校验完整期望 key 集合（位置参数模式无法区分主模型 full/B0/B2 组别，因 `key_input` 无 group 字段） |
+| `kb verify-cassette` | 重算 `sha256(canonical_json(key_input))` 与文件名对账；严格校验顶层/key_input/response 精确字段集、`recorded_at`/`provider` 非空、`response.model == key_input.model`，以及 `response.text` 是严格模型 JSON（录制预期格式失败时可用 `--allow-malformed-output` 跳过）；`--check-retrieval` 按 `(model, question)` 角色校验检索指纹与当前 Top-K 一致；默认目录扫描校验完整期望 key 集合（位置参数模式无法区分主模型 full/B0/B2 组别，因 `key_input` 无 group 字段） |
 
 live / record 需要设置 `LLM_BASE_URL`（远程必须 `https://`，例如 `https://api.example.com/v1`；仅 loopback `http://127.0.0.1` / `http://localhost` / `http://[::1]` 放行 http 以便本机 Ollama/vLLM/LM Studio 联调）、`LLM_API_KEY`、`LLM_MODEL`（OpenAI 兼容 `/chat/completions`，参考 `.env.example`）。`--replay=record` 还必须显式传 `--cassettes <dir>`，不会隐式向默认 `fixtures/cassettes` 写入。`--replay=strict` 与 `kb eval` 默认不读取任何 key、不联网。
 

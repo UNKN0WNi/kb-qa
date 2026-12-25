@@ -110,12 +110,22 @@ fn parse_positive_int(s : String) -> Int? {
   if s.is_empty() {
     return None
   }
+  let max_top_k = 1000
   let mut value = 0
   for ch in s.to_array() {
     if ch < '0' || ch > '9' {
       return None
     }
-    value = value * 10 + (ch.to_int() - 48)
+    let digit = ch.to_int() - 48
+    // Overflow guard (32-bit Int) plus a practical upper bound so huge
+    // --top-k values fail loudly instead of wrapping to a small int.
+    if value > (2147483647 - digit) / 10 {
+      return None
+    }
+    value = value * 10 + digit
+    if value > max_top_k {
+      return None
+    }
   }
   if value <= 0 {
     None
@@ -826,7 +836,7 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
       "--cassettes", "--b1-cassettes", "--qa", "--manifest", "--corpus", "--prefix",
       "--top-k", "--model", "--b1-model",
     ],
-    ["--help", "--check-retrieval"],
+    ["--help", "--check-retrieval", "--allow-malformed-output"],
   )
   match p.error {
     Some(msg) => {
@@ -877,6 +887,7 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
     None => ()
   }
   let check_retrieval = has_flag(p, "--check-retrieval")
+  let allow_malformed_output = has_flag(p, "--allow-malformed-output")
   let model = opt_or(p, "--model", @llm.DEFAULT_MODEL)
   let default_b1 = if model == @llm.DEFAULT_MODEL {
     @llm.DEFAULT_B1_MODEL
@@ -1032,6 +1043,18 @@ async fn cmd_verify_cassette(args : Array[String]) -> Int {
       }
     }
     match reason {
+      None => {
+        if !allow_malformed_output {
+          match @verify.parse_model_output(rec.response.text) {
+            Parsed(_) => ()
+            FormatError(msg) =>
+              reason = Some("response.text is not valid strict model JSON: " + msg)
+          }
+        }
+      }
+      Some(_) => ()
+    }
+    match reason {
       Some(m) => {
         println("FAIL " + path + ": " + m)
         failures += 1
@@ -1162,6 +1185,17 @@ test "unix root path is preserved by join_path" {
   assert_eq(join_path("/", "eval.json"), "/eval.json")
   assert_eq(join_path("/tmp/", "eval.json"), "/tmp/eval.json")
   assert_eq(join_path("", "eval.json"), "eval.json")
+}
+
+///|
+test "parse_positive_int rejects overflow and oversized top-k" {
+  assert_eq(parse_positive_int("4294967297"), None)
+  assert_eq(parse_positive_int("99999999999999999999"), None)
+  assert_eq(parse_positive_int("2147483648"), None)
+  assert_eq(parse_positive_int("1001"), None)
+  assert_eq(parse_positive_int("1000"), Some(1000))
+  assert_eq(parse_positive_int("4"), Some(4))
+  assert_eq(parse_positive_int("0"), None)
 }
 
 ///|

@@ -140,3 +140,8 @@ AND (keyword_coverage >= 0.5)
 
 - 本地 cassette 损坏/文件名 key 不符（`InvalidCassette`）在 runner 中归类为 `cassette_error`（不是 `provider_error` 也不是 `replay_miss`），报告新增 `cassette_error_count` / `cassette_errors` 与红线 `cassette_errors == 0`。
 - `kb replay` 的命中数改为 `total - replay_miss_count - provider_error_count - cassette_error_count`，分别打印 `MISS` / `PROVIDER_ERROR` / `CASSETTE_ERROR` 明细；任一类非零即退出码 1（`replay_exit_code` 有单测覆盖）。
+
+## 12. 第六轮评审口径补齐
+
+- `--top-k` 参数解析拒绝 32 位整数溢出及大于 1000 的值（错误退出码 2，不再静默回绕为小 top-k 导致批量 miss）。
+- Cassette JSON 解析要求精确键集（顶层/ key_input / response）、`recorded_at`/`provider` 非空、`response.model == key_input.model`；`verify-cassette` 默认校验 `response.text` 为严格模型 JSON，`--allow-malformed-output` 可显式跳过以支持录制预期格式失败样本；eval 仍以格式失败率红线计分。

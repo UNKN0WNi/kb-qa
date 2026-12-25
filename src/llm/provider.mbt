@@ -346,6 +346,22 @@ fn get_int_opt(map : Map[String, Json], key : String) -> Int?? {
 }
 
 ///|
+fn require_exact_fields(
+  m : Map[String, Json],
+  expected : Array[String],
+  what : String,
+) -> Unit raise LlmError {
+  if m.length() != expected.length() {
+    raise InvalidCassette(what + " must have exactly the expected fields")
+  }
+  for k in expected {
+    if m.get(k) is None {
+      raise InvalidCassette(what + " is missing field " + k)
+    }
+  }
+}
+
+///|
 pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
   let root = @json.parse(text, reject_duplicate_keys=true) catch {
     _ => raise InvalidCassette("not valid JSON")
@@ -354,6 +370,7 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     Object(m) => m
     _ => raise InvalidCassette("top-level must be an object")
   }
+  require_exact_fields(obj, ["key_version", "key_input", "response"], "top-level")
   let key_version = match obj.get("key_version") {
     Some(Number(n, ..)) =>
       match strict_nonneg_int_from_double(n) {
@@ -369,6 +386,14 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     Some(m) => m
     None => raise InvalidCassette("missing key_input object")
   }
+  require_exact_fields(
+    ki,
+    [
+      "model", "temperature", "system_prompt_version", "template_version", "top_k",
+      "question_normalized", "retrieval_fingerprint",
+    ],
+    "key_input",
+  )
   let model = match get_string(ki, "model") {
     Some(s) => s
     None => raise InvalidCassette("key_input.model must be string")
@@ -417,6 +442,11 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     Some(m) => m
     None => raise InvalidCassette("missing response object")
   }
+  require_exact_fields(
+    resp,
+    ["text", "input_tokens", "output_tokens", "recorded_at", "provider", "model"],
+    "response",
+  )
   let text = match get_string(resp, "text") {
     Some(s) => s
     None => raise InvalidCassette("response.text must be string")
@@ -429,9 +459,22 @@ pub fn parse_cassette_json(text : String) -> CassetteRecord raise LlmError {
     Some(v) => v
     None => raise InvalidCassette("response.output_tokens must be integer or null")
   }
-  let recorded_at = get_string(resp, "recorded_at").unwrap_or("")
-  let provider = get_string(resp, "provider").unwrap_or("")
-  let rmodel = get_string(resp, "model").unwrap_or(model)
+  let recorded_at = match get_string(resp, "recorded_at") {
+    Some(s) if !s.is_empty() => s
+    _ => raise InvalidCassette("response.recorded_at must be a non-empty string")
+  }
+  let provider = match get_string(resp, "provider") {
+    Some(s) if !s.is_empty() => s
+    _ => raise InvalidCassette("response.provider must be a non-empty string")
+  }
+  let rmodel = match get_string(resp, "model") {
+    Some(s) if s == model => s
+    Some(s) =>
+      raise InvalidCassette(
+        "response.model " + s + " does not match key_input.model " + model,
+      )
+    None => raise InvalidCassette("response.model must be string")
+  }
   let response = CassetteResponse::{
     text,
     input_tokens,
@@ -1120,4 +1163,82 @@ test "cassette path preserves unix root" {
   assert_eq(cassette_path("/", "abc"), "/abc.json")
   assert_eq(cassette_path("dir/", "abc"), "dir/abc.json")
   assert_eq(cassette_path("", "abc"), "abc.json")
+}
+
+///|
+fn cassette_parse_is_rejected(text : String) -> Bool {
+  try {
+    let _ = parse_cassette_json(text)
+    false
+  } catch {
+    InvalidCassette(_) => true
+    _ => false
+  }
+}
+
+///|
+test "cassette parser enforces exact fields metadata and response model" {
+  let key = CassetteKeyInput::{
+    model: "m",
+    temperature: 0.0,
+    system_prompt_version: "v",
+    template_version: "t",
+    top_k: 4,
+    question_normalized: "q",
+    retrieval_fingerprint: "a#0:12345678",
+  }
+  let rec = CassetteRecord::{
+    key_version: 1,
+    key_input: key,
+    response: CassetteResponse::{
+      text: "{\"refuse\":true,\"answer\":\"\",\"citations\":[]}",
+      input_tokens: Some(10),
+      output_tokens: Some(5),
+      recorded_at: "2026-01-01T00:00:00Z",
+      provider: "test",
+      model: "m",
+    },
+  }
+  let json = cassette_to_json(rec)
+  assert_eq(cassette_parse_is_rejected(json), false)
+  let top_extra = json.replace_all(
+    old="  \"key_input\": {",
+    new="  \"evil_extra\": 1,\n  \"key_input\": {",
+  )
+  assert_true(cassette_parse_is_rejected(top_extra))
+  let key_extra = json.replace_all(
+    old="    \"question_normalized\": \"q\",",
+    new="    \"question_normalized\": \"q\",\n    \"evil\": 1,",
+  )
+  assert_true(cassette_parse_is_rejected(key_extra))
+  let response_extra = json.replace_all(
+    old="    \"provider\": \"test\",",
+    new="    \"provider\": \"test\",\n    \"evil\": 2,",
+  )
+  assert_true(cassette_parse_is_rejected(response_extra))
+  let missing_recorded = json.replace_all(
+    old="    \"recorded_at\": \"2026-01-01T00:00:00Z\",\n",
+    new="",
+  )
+  assert_true(cassette_parse_is_rejected(missing_recorded))
+  let empty_recorded = json.replace_all(
+    old="\"recorded_at\": \"2026-01-01T00:00:00Z\"",
+    new="\"recorded_at\": \"\"",
+  )
+  assert_true(cassette_parse_is_rejected(empty_recorded))
+  let missing_provider = json.replace_all(
+    old="    \"provider\": \"test\",\n",
+    new="",
+  )
+  assert_true(cassette_parse_is_rejected(missing_provider))
+  let empty_provider = json.replace_all(
+    old="\"provider\": \"test\"",
+    new="\"provider\": \"\"",
+  )
+  assert_true(cassette_parse_is_rejected(empty_provider))
+  let wrong_model = json.replace_all(
+    old="    \"provider\": \"test\",\n    \"model\": \"m\"",
+    new="    \"provider\": \"test\",\n    \"model\": \"gpt-4o\"",
+  )
+  assert_true(cassette_parse_is_rejected(wrong_model))
 }
