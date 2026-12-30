@@ -13,7 +13,7 @@ This repository's core application code is original MoonBit code and does not
 reuse the kernels of moonread, content-kit, or veil.
 
 Current dependency status:
-- The module `unkn0wni/kb-qa` has no third-party package dependencies.
+- The module `UNKN0WNi/kb-qa` has no third-party package dependencies.
 - MoonBit toolchain and core standard library are external build/test tooling.
 - MoonRetrieve (Apache-2.0, supports native/js/wasm-gc) was evaluated and its
   license verified, but it is NOT bundled or imported; the W0 fallback

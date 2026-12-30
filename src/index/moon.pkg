@@ -1,5 +1,5 @@
 // Thin, replaceable retrieval adapter (minimal deterministic BM25 fallback).
 import {
-  "unkn0wni/kb-qa/src/chunk",
-  "unkn0wni/kb-qa/src/textcmp",
+  "UNKN0WNi/kb-qa/src/chunk",
+  "UNKN0WNi/kb-qa/src/textcmp",
 }

@@ -42,6 +42,9 @@ jobs:
           grep -q "Apache License" LICENSE
           grep -q "Version 2.0" LICENSE
 
+      - name: Validate shell includes example
+        run: bash -n examples/ask_replay.sh
+
   moonbit:
     name: moon check / test (${{ matrix.target }})
     runs-on: ubuntu-latest
@@ -75,6 +78,9 @@ jobs:
       - name: Moon check
         run: moon check --target ${{ matrix.target }} --deny-warn
 
+      - name: Moon build
+        run: moon build --target ${{ matrix.target }}
+
       - name: Unit tests
         run: moon test --target ${{ matrix.target }}
 
@@ -84,6 +90,10 @@ jobs:
           moon run --target native cmd/kb -- verify-cassette --check-retrieval
           moon run --target native cmd/kb -- replay
           moon run --target native cmd/kb -- eval
+
+      - name: Minimal runnable example (native)
+        if: matrix.target == 'native'
+        run: bash examples/ask_replay.sh
 
       - name: CLI smoke run (js)
         if: matrix.target == 'js'

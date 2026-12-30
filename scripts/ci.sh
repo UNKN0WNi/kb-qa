@@ -18,6 +18,7 @@ command -v moon >/dev/null 2>&1 || {
 "$PY_BIN" tools/validate_fixtures.py --strict-plan
 bash -n scripts/demo.sh
 bash -n scripts/ci.sh
+bash -n examples/ask_replay.sh
 
 moon check --target native --deny-warn
 moon check --target js --deny-warn

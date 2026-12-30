@@ -20,6 +20,7 @@ kb-qa 使用 MoonBit 实现，以 `kb` CLI 为主体，提供从文档摄入、�
 | 项目 | 状态 |
 |---|---|
 | 阶段 | W0 回退路线下的完整 MVP（自研分块 + 自写确定性 BM25，未引入外部检索依赖） |
+| 工具链 | `moonc 1.0.0-rc3+59b6157b9`（`.moonbit-version` 锁定；要求 `>= 1.0.0-rc3`） |
 | 单元测试 | 89 个测试，`native / js / wasm-gc` 三端全部通过；`moon check --target native\|js\|wasm-gc --deny-warn` 通过 |
 | 离线评测 | `kb eval` 默认 strict 回放，`gate_passed = true`（合成 fixture 口径，见下方声明） |
 | 语料与数据集 | 12 篇自写虚构运维手册、40 条 QA、132 个 chunk |
@@ -34,11 +35,34 @@ kb-qa 使用 MoonBit 实现，以 `kb` CLI 为主体，提供从文档摄入、�
 
 前置条件：
 
-- MoonBit 工具链（`moon`；版本由仓库根 `.moonbit-version` 锁定为 `moonc 1.0.0-rc1+3c0520448`）
+- MoonBit 工具链（`moon`；版本由仓库根 `.moonbit-version` 锁定为 `moonc 1.0.0-rc3+59b6157b9`，满足验收要求 `>= 1.0.0-rc3`）
 - Python 3.10+（仅用于 `tools/validate_fixtures.py`）
 - native 目标需要 C 编译器（Linux 推荐 clang / lld）
 
+### 安装
+
+- **从源码运行（完整 CLI、评测与离线回归）**：
+
+  ```bash
+  git clone https://github.com/UNKN0WNi/kb-qa.git
+  cd kb-qa
+  ```
+
+- **通过 mooncakes.io 作为 MoonBit 库依赖**：
+
+  ```bash
+  moon add UNKN0WNi/kb-qa
+  ```
+
+  模块页面：<https://mooncakes.io/docs/UNKN0WNi/kb-qa>
+
 ```bash
+# 在仓库根目录运行（克隆后）
+# git clone https://github.com/UNKN0WNi/kb-qa.git && cd kb-qa
+
+# 最小可运行示例：离线 strict 回放提问
+bash examples/ask_replay.sh
+
 # 查看帮助
 moon run --target native cmd/kb -- --help
 
@@ -67,6 +91,12 @@ moon test --target wasm-gc
 bash scripts/demo.sh
 bash scripts/ci.sh
 ```
+
+## 最小可运行示例与演示
+
+- [`examples/ask_replay.sh`](examples/ask_replay.sh)：最小可运行样例，使用仓库自带 manifest 与 cassette 执行一次离线 strict 回放提问，不需要网络与 API key。
+- [`scripts/demo.sh`](scripts/demo.sh)：完整离线演示（fixture 校验、help、strict ask、verify-cassette、replay、eval）。
+- [`scripts/ci.sh`](scripts/ci.sh)：与 CI 等价的本地检查（fixture 校验、三端 check/build/test、最小示例、离线 verify/replay/eval、js 冒烟）。
 
 ## CLI 参考
 
@@ -102,6 +132,7 @@ src/
   sha256/    纯 MoonBit SHA-256
   textcmp/   显式 Unicode 码点比较与缓存排序键
 cmd/kb/      可执行入口
+examples/    最小可运行示例（ask_replay.sh）
 tools/       validate_fixtures.py、fixturegen（离线 oracle cassette 生成）、w0 说明
 fixtures/    12 篇语料、40 条 qa.jsonl、manifest.json、160 个 cassette、schema
 scripts/     demo.sh、ci.sh
@@ -285,8 +316,10 @@ moon run --target native cmd/kb -- replay
 moon run --target native cmd/kb -- eval
 ```
 
+- `examples/ask_replay.sh`：最小可运行示例，strict 回放一个问题并打印带引用的回答。
 - `scripts/demo.sh`：依次执行 fixture 校验、help、strict ask、verify-cassette、replay、eval。
-- `scripts/ci.sh`：执行 `validate_fixtures.py --strict-plan`、脚本语法检查、三端 `moon check --deny-warn` 与三端 `moon test`、离线 verify/replay/eval，以及 js 入口冒烟。
+- `scripts/ci.sh`：执行 `validate_fixtures.py --strict-plan`、脚本语法检查、三端 `moon check --deny-warn`、三端 `moon build`、三端 `moon test`、最小示例、离线 verify/replay/eval，以及 js 入口冒烟。
+- GitHub Actions（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：独立校验 fixture 契约与脚本语法，并在 native / js / wasm-gc 矩阵上执行 `moon check --deny-warn`、`moon build`、`moon test`；native 额外运行离线 verify/replay/eval 回归与最小示例。
 - `tools/fixturegen/`：复用真实分块/检索/提示词/cassette key 代码生成四组 oracle cassette；`tools/w0/` 记录 W0 依赖验证说明。
 
 ## W0 决策
