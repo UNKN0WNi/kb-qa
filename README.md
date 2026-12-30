@@ -22,6 +22,8 @@ kb-qa 使用 MoonBit 实现，以 `kb` CLI 为主体，提供从文档摄入、�
 | 阶段 | W0 回退路线下的完整 MVP（自研分块 + 自写确定性 BM25，未引入外部检索依赖） |
 | 工具链 | `moonc 1.0.0-rc3+59b6157b9`（`.moonbit-version` 锁定；要求 `>= 1.0.0-rc3`） |
 | 单元测试 | 89 个测试，`native / js / wasm-gc` 三端全部通过；`moon check --target native\|js\|wasm-gc --deny-warn` 通过 |
+| 持续集成 | GitHub Actions：fixture 契约与脚本校验 + native/js/wasm-gc 矩阵 `check` / `build` / `test` + 离线回放评测与最小示例 |
+| 发布 | [mooncakes.io: UNKN0WNi/kb-qa@0.1.0](https://mooncakes.io/docs/UNKN0WNi/kb-qa) |
 | 离线评测 | `kb eval` 默认 strict 回放，`gate_passed = true`（合成 fixture 口径，见下方声明） |
 | 语料与数据集 | 12 篇自写虚构运维手册、40 条 QA、132 个 chunk |
 | Manifest | `chunking_version = v3`，`chunk_manifest_sha256 = f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c` |

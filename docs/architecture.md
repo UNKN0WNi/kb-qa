@@ -142,3 +142,9 @@ W1 实现时必须写死并测试：
 - **Cassette 严格解析**：`parse_cassette_json` 要求顶层（`key_version`/`key_input`/`response`）、`key_input` 固定 7 字段与 `response` 固定 6 字段的精确键集；`recorded_at`/`provider` 必须非空字符串；`response.model` 必须等于 `key_input.model`；篡改任何一个元数据字段都会以 `InvalidCassette` 被拒绝。
 - **verify-cassette 输出预检**：默认用 `@verify.parse_model_output` 校验 `response.text` 为严格模型 JSON（失败报告 `response.text is not valid strict model JSON`），提供 `--allow-malformed-output` 供录制预期格式失败样本时跳过；eval 仍保留格式失败红线统计。
 - **测试**：新增 `--top-k` 溢出与 cassette 元数据/多余字段拒绝单测（三端各 89 个测试）。
+
+## 14. 验收准备
+
+- 工具链升级并锁定 `.moonbit-version = 1.0.0-rc3+59b6157b9`（满足验收要求 `>= 1.0.0-rc3`），三端 `moon check --deny-warn`、`moon build`、`moon test` 与离线回归均在 rc3 下验证通过。
+- 模块发布到 mooncakes.io：发布者身份修正为 `UNKN0WNi/kb-qa`，`moon.mod` 增加 `readme = "README.md"`；`UNKN0WNi/kb-qa@0.1.0` 已发布，并在独立临时项目中通过 `moon add UNKN0WNi/kb-qa` 引入并成功编译运行。
+- 新增最小可运行示例 `examples/ask_replay.sh`；`scripts/ci.sh` 与 GitHub Actions 覆盖三端 `check / build / test`、fixture 校验、离线 verify/replay/eval 与最小示例。
