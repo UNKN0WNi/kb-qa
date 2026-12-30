@@ -29,7 +29,7 @@ kb-qa 使用 MoonBit 实现，以 `kb` CLI 为主体，提供从文档摄入、�
 | Manifest | `chunking_version = v3`，`chunk_manifest_sha256 = f4741337281a4ead1389cf211195c00b3af9ab68cf47279e48e179293e192b1c` |
 | 提示词版本 | `system_prompt_version = cite-json-v2`，`template_version = user-cite-template-v3` |
 | Cassette | 160 个离线 fixture（full 40 / B0 40 / B2 40 / B1 raw 40） |
-| 评测代码 commit | `a59c818ca10e`（其后仅文档提交；代码或语料变化后必须重跑 `kb eval` 并更新状态） |
+| 评测代码 commit | `a59c818ca10e`（其后仅 CI/文档提交；代码或语料变化后必须重跑 `kb eval` 并更新状态） |
 
 > **重要声明**：`fixtures/cassettes/` 中的 cassette 由 `tools/fixturegen` 的确定性抽取式 oracle 生成，是**合成回归 fixture，不是真实 LLM 录制，也不能作为真实模型质量或检索/校验真实收益的实证**。真实模型对比需通过 `--replay=record --cassettes <dir>` 接入 OpenAI 兼容端点重新录制。
 
