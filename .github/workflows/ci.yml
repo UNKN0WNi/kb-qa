@@ -73,7 +73,8 @@ jobs:
         shell: bash
         run: |
           moon version --all
-          test "$(moonc --version | awk '{print $2}' | sed 's/^v//')" = "$(cat .moonbit-version)"
+          moonc -v
+          test "$(moonc -v | awk '{print $1}' | sed 's/^v//')" = "$(cat .moonbit-version)"
 
       - name: Moon check
         run: moon check --target ${{ matrix.target }} --deny-warn
