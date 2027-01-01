@@ -5,6 +5,14 @@
 [![CI](https://github.com/UNKN0WNi/kb-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/UNKN0WNi/kb-qa/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
+## 介绍视频
+
+<video src="https://raw.githubusercontent.com/UNKN0WNi/kb-qa/main/docs/kbqa-promo.mp4" controls preload="metadata" width="720" playsinline></video>
+
+[在 GitHub 中在线播放](docs/kbqa-promo.mp4) · [直接下载 MP4](https://raw.githubusercontent.com/UNKN0WNi/kb-qa/main/docs/kbqa-promo.mp4)
+
+> 视频源文件：[`docs/kbqa-promo.mp4`](docs/kbqa-promo.mp4)（H.264 / 4.6 MB）。如果上方内嵌播放器未显示，可点击「在 GitHub 中在线播放」直接观看。
+
 kb-qa 使用 MoonBit 实现，以 `kb` CLI 为主体，提供从文档摄入、稳定分块、确定性 BM25 检索、编号提示词、严格 JSON 解析、四道引用校验，到可回放评测与报告生成的完整闭环。
 
 ## 核心特性
